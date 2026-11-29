@@ -10,9 +10,8 @@ using Code.Players;
 using Code.UI.Hud;
 using Code.UI.Levels;
 using Code.VisionCone;
-using Code.VisionCone.Detectors;
 using Code.VisionCone.Factory;
-using Code.VisionCone.Visions;
+using Code.VisionCone.Shapes;
 using NUnit.Framework;
 using TMPro;
 using UnityEngine;
@@ -107,15 +106,15 @@ namespace Tests.PlayMode
             yield return null;
             yield return null;
 
-            BaseVisionMesh[] visions = player.ParentVisionMesh.GetComponentsInChildren<BaseVisionMesh>();
+            VisionField[] visions = player.ParentVisionMesh.GetComponentsInChildren<VisionField>();
             Assert.AreEqual(1, visions.Length, "Exactly one vision should be attached.");
             Assert.AreEqual(visionType.ToString(), visions[0].name.Replace("(Clone)", string.Empty), "Prefab name");
 
-            BaseTargetDetector detector = visions[0].GetComponent<BaseTargetDetector>();
+            VisionFieldDetector detector = visions[0].Detector;
             VisionAI visionAI = GetField<VisionAI>(player, "_visionAI");
-            Assert.AreEqual(detector, GetField<BaseTargetDetector>(visionAI, "_detector"), "VisionAI listens to the new detector.");
+            Assert.AreEqual(detector, GetField<VisionFieldDetector>(visionAI, "_detector"), "VisionAI listens to the new detector.");
 
-            Mesh mesh = visions[0].GetComponent<MeshFilter>().sharedMesh;
+            Mesh mesh = visions[0].Mesh.Mesh;
             Assert.Greater(mesh.vertexCount, 3, "Mesh was generated");
             Vector3[] vertices = mesh.vertices;
             float reach = vertices.Skip(1).Max(v => Vector3.Distance(v, vertices[0]));
@@ -136,9 +135,9 @@ namespace Tests.PlayMode
             yield return null;
             yield return null;
 
-            BaseVisionMesh[] visions = player.ParentVisionMesh.GetComponentsInChildren<BaseVisionMesh>();
+            VisionField[] visions = player.ParentVisionMesh.GetComponentsInChildren<VisionField>();
             Assert.AreEqual(1, visions.Length, "The previous vision should be destroyed.");
-            Assert.IsInstanceOf<VisionSquareMesh>(visions[0]);
+            Assert.IsInstanceOf<RectangleShape>(visions[0].Shape);
             Assert.IsTrue(enemy.GetComponent<Collider>().enabled, "Restarting the level should revive enemies.");
         }
 

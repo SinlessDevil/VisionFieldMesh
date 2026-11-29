@@ -1,7 +1,5 @@
 using System;
 using Code.VisionCone;
-using Code.VisionCone.Detectors;
-using Code.VisionCone.Visions;
 using UnityEngine;
 
 namespace Code.Players
@@ -25,9 +23,9 @@ namespace Code.Players
         
         public PlayerMover PlayerMover => _playerMover;
         
-        public void SetBaseTargetDetector(BaseTargetDetector baseTargetDetector)
+        public void SetTargetDetector(VisionFieldDetector detector)
         {
-            _visionAI.Initialize(baseTargetDetector);
+            _visionAI.Initialize(detector);
         }
 
         public void ClearTargetDetector()

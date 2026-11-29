@@ -3,9 +3,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using Code;
-using Code.VisionCone.Detectors;
 using Code.VisionCone.Factory;
-using Code.VisionCone.Visions;
+using Code.VisionCone;
 using NUnit.Framework;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
@@ -28,15 +27,15 @@ namespace Tests.EditMode
         public void FiftyObservers_DetectWithinBudget_AndEachSeesTheEnemyInFrontOfIt()
         {
             VisionType[] shapes = (VisionType[])Enum.GetValues(typeof(VisionType));
-            List<BaseTargetDetector> detectors = new();
+            List<VisionFieldDetector> detectors = new();
             List<Enemy> enemiesInFront = new();
 
             for (int i = 0; i < Observers; i++)
             {
                 Vector3 offset = new((i % 10) * Spacing * 3f, 0f, (i / 10) * Spacing * 3f);
-                BaseVisionMesh vision = SpawnVision(shapes[i % shapes.Length]);
+                VisionField vision = SpawnVision(shapes[i % shapes.Length]);
                 vision.transform.position = Origin + offset;
-                detectors.Add(vision.GetComponent<BaseTargetDetector>());
+                detectors.Add(vision.Detector);
 
                 // One enemy two metres ahead of every observer; every shape covers that point.
                 enemiesInFront.Add(SpawnEnemy(Origin + offset + new Vector3(0f, 0f, 2f)));

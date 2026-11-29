@@ -4,9 +4,8 @@ using Code.Enemies.Provider;
 using UnityEngine;
 using Code.Players;
 using Code.Players.Provider;
-using Code.VisionCone.Detectors;
+using Code.VisionCone;
 using Code.VisionCone.Factory;
-using Code.VisionCone.Visions;
 using Cysharp.Threading.Tasks;
 using Object = UnityEngine.Object;
 
@@ -19,7 +18,7 @@ namespace Code.Levels
         private readonly IVisionConeFactory _visionConeFactory;
 
         private LevelPathMover _levelPathMover;
-        private BaseVisionMesh _currentVisionMesh;
+        private VisionField _currentVisionField;
         private CancellationTokenSource _moveCancellation;
 
         public LevelController(
@@ -53,7 +52,7 @@ namespace Code.Levels
         {
             CancelMovement();
 
-            _currentVisionMesh = null;
+            _currentVisionField = null;
             _levelPathMover = null;
         }
 
@@ -61,12 +60,12 @@ namespace Code.Levels
         {
             CancelMovement();
 
-            if (_currentVisionMesh == null)
+            if (_currentVisionField == null)
                 return;
 
             Player.ClearTargetDetector();
-            Object.Destroy(_currentVisionMesh.gameObject);
-            _currentVisionMesh = null;
+            Object.Destroy(_currentVisionField.gameObject);
+            _currentVisionField = null;
         }
 
         private void CancelMovement()
@@ -85,9 +84,8 @@ namespace Code.Levels
         private void SetVisionConeToPlayer(VisionType visionType)
         {
             GameObject playerPosition = Player.ParentVisionMesh;
-            _currentVisionMesh = _visionConeFactory.CreateVisionMesh(playerPosition, visionType);
-            BaseTargetDetector baseTargetDetector = _currentVisionMesh.GetComponent<BaseTargetDetector>();
-            Player.SetBaseTargetDetector(baseTargetDetector);
+            _currentVisionField = _visionConeFactory.CreateVisionField(playerPosition, visionType);
+            Player.SetTargetDetector(_currentVisionField.Detector);
         }
 
         private async UniTaskVoid MovePlayerAlongPath(float moveSpeed, CancellationToken token)

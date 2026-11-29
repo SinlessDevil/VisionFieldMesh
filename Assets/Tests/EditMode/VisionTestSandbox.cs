@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Code;
-using Code.VisionCone.Detectors;
+using Code.VisionCone;
 using Code.VisionCone.Factory;
-using Code.VisionCone.Visions;
 using NUnit.Framework;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -41,7 +40,7 @@ namespace Tests.EditMode
             Physics.SyncTransforms();
         }
 
-        protected BaseVisionMesh SpawnVision(VisionType visionType)
+        protected VisionField SpawnVision(VisionType visionType)
         {
             GameObject prefab = Resources.Load<GameObject>("VisionCone/" + visionType);
             Assert.IsNotNull(prefab, $"Prefab Resources/VisionCone/{visionType} is missing.");
@@ -49,13 +48,17 @@ namespace Tests.EditMode
             GameObject instance = Object.Instantiate(prefab, Origin, Quaternion.identity);
             Track(instance);
 
-            BaseVisionMesh mesh = instance.GetComponent<BaseVisionMesh>();
-            Track(mesh.GetComponent<MeshFilter>().sharedMesh);
+            VisionField field = instance.GetComponent<VisionField>();
+            // Instances share the prefab's shape object; give each its own so tests can change it freely.
+            field.Shape = Clone(field.Shape);
 
             // Tests drive Update() directly, so check on every call instead of on the runtime interval.
-            TestReflection.SetField(instance.GetComponent<BaseTargetDetector>(), "_detectionInterval", 0f);
-            return mesh;
+            TestReflection.SetField(field.Detector, "_detectionInterval", 0f);
+            return field;
         }
+
+        private static Code.VisionCone.Shapes.VisionShape Clone(Code.VisionCone.Shapes.VisionShape shape) =>
+            (Code.VisionCone.Shapes.VisionShape)JsonUtility.FromJson(JsonUtility.ToJson(shape), shape.GetType());
 
         protected Enemy SpawnEnemy(Vector3 planePosition)
         {
@@ -85,21 +88,21 @@ namespace Tests.EditMode
                 _spawned.Add(obj);
         }
 
-        protected static Mesh Regenerate(BaseVisionMesh vision)
+        protected static Mesh Regenerate(VisionField vision)
         {
             Physics.SyncTransforms();
-            TestReflection.Invoke(vision, "GenerateMesh");
-            return vision.GetComponent<MeshFilter>().sharedMesh;
+            vision.Mesh.Rebuild();
+            return vision.Mesh.Mesh;
         }
 
-        protected static Enemy FindTarget(BaseTargetDetector detector)
+        protected static Enemy FindTarget(VisionFieldDetector detector)
         {
             Physics.SyncTransforms();
             return (Enemy)TestReflection.Invoke(detector, "FindVisibleTarget");
         }
 
         /// <summary>The fan centre of the mesh (vertex 0) and its outline vertices, in world space.</summary>
-        protected static (Vector3 center, List<Vector3> outline) GetWorldOutline(BaseVisionMesh vision, Mesh mesh)
+        protected static (Vector3 center, List<Vector3> outline) GetWorldOutline(VisionField vision, Mesh mesh)
         {
             Vector3[] vertices = mesh.vertices;
             Vector3 center = vision.transform.TransformPoint(vertices[0]);

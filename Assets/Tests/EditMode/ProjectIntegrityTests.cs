@@ -110,7 +110,7 @@ namespace Tests.EditMode
         {
             Player player = Resources.Load<GameObject>("Player/Player").GetComponent<Player>();
             GameObject visionPrefab = Resources.Load<GameObject>("VisionCone/" + VisionType.VisionCircle);
-            int obstacleMask = TestReflection.GetField<LayerMask>(visionPrefab.GetComponent<Code.VisionCone.Visions.BaseVisionMesh>(), "_obstacleMask").value;
+            int obstacleMask = TestReflection.GetField<LayerMask>(visionPrefab.GetComponent<Code.VisionCone.VisionFieldMesh>(), "_obstacleMask").value;
 
             string[] blocking = player.GetComponentsInChildren<Collider>(true)
                 .Where(c => (obstacleMask & (1 << c.gameObject.layer)) != 0)

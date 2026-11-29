@@ -1,4 +1,3 @@
-using Code.VisionCone.Visions;
 using UnityEngine;
 using Zenject;
 
@@ -13,12 +12,11 @@ namespace Code.VisionCone.Factory
             
         }
         
-        public BaseVisionMesh CreateVisionMesh(GameObject parent, VisionType visionType)
+        public VisionField CreateVisionField(GameObject parent, VisionType visionType)
         {
             string path = VisionConePrefabsPath + visionType;
             GameObject gameObject = Instantiate(path, parent.transform.position, Quaternion.identity, parent.transform);
-            BaseVisionMesh visionCone = gameObject.GetComponent<BaseVisionMesh>();
-            return visionCone;
+            return gameObject.GetComponent<VisionField>();
         }
     }
 }

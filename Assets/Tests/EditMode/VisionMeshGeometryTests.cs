@@ -1,7 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
+using Code.VisionCone;
 using Code.VisionCone.Factory;
-using Code.VisionCone.Visions;
+using Code.VisionCone.Shapes;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -48,7 +49,7 @@ namespace Tests.EditMode
         [TestCaseSource(nameof(AllVisionTypes))]
         public void Mesh_InOpenSpace_FillsTheConfiguredShape(VisionType visionType)
         {
-            BaseVisionMesh vision = SpawnVision(visionType);
+            VisionField vision = SpawnVision(visionType);
             Vector3[] vertices = Regenerate(vision).vertices;
             (Vector2 min, Vector2 max) expected = ExpectedBoundsXZ(vision);
 
@@ -65,7 +66,7 @@ namespace Tests.EditMode
         [TestCaseSource(nameof(AllVisionTypes))]
         public void Mesh_WithWallInFront_IsClippedBeforeTheWall(VisionType visionType)
         {
-            BaseVisionMesh vision = SpawnVision(visionType);
+            VisionField vision = SpawnVision(visionType);
             Mesh mesh = Regenerate(vision);
             (Vector3 center, List<Vector3> outline) = GetWorldOutline(vision, mesh);
 
@@ -76,7 +77,7 @@ namespace Tests.EditMode
             SpawnWall(center + direction * wallDistance, direction, 0.5f);
 
             (_, List<Vector3> clipped) = GetWorldOutline(vision, Regenerate(vision));
-            float raycastOffset = TestReflection.GetField<float>(vision, "_raycastOffset");
+            float raycastOffset = TestReflection.GetField<float>(vision.Mesh, "_raycastOffset");
             float expected = Mathf.Max(0f, wallDistance - 0.1f - raycastOffset);
 
             Assert.AreEqual(expected, Flat(clipped[farthest] - center).magnitude, Tolerance,
@@ -86,8 +87,8 @@ namespace Tests.EditMode
         [Test]
         public void CircleMesh_FullCircle_AreaMatchesPiRSquared()
         {
-            BaseVisionMesh vision = SpawnVision(VisionType.VisionCircle);
-            float range = TestReflection.GetField<float>(vision, "_visionRange");
+            VisionField vision = SpawnVision(VisionType.VisionCircle);
+            float range = ((CircleShape)vision.Shape).Range;
 
             float area = MeshArea(Regenerate(vision));
 
@@ -99,9 +100,10 @@ namespace Tests.EditMode
         [TestCase(270f)]
         public void CircleMesh_Sector_AreaMatchesAngle(float angle)
         {
-            BaseVisionMesh vision = SpawnVision(VisionType.VisionCircle);
-            TestReflection.SetField(vision, "_visionAngle", angle);
-            float range = TestReflection.GetField<float>(vision, "_visionRange");
+            VisionField vision = SpawnVision(VisionType.VisionCircle);
+            CircleShape circle = (CircleShape)vision.Shape;
+            circle.Angle = angle;
+            float range = circle.Range;
             float expected = Mathf.PI * range * range * angle / 360f;
 
             float area = MeshArea(Regenerate(vision));
@@ -113,51 +115,40 @@ namespace Tests.EditMode
         [Test]
         public void CircleMesh_AngleChangedAfterFirstBuild_IsRebuiltWithNewAngle()
         {
-            BaseVisionMesh vision = SpawnVision(VisionType.VisionCircle);
+            VisionField vision = SpawnVision(VisionType.VisionCircle);
             Regenerate(vision);
 
-            TestReflection.SetField(vision, "_visionAngle", 90f);
+            ((CircleShape)vision.Shape).Angle = 90f;
             Vector3[] vertices = Regenerate(vision).vertices;
             float widestAngle = vertices.Skip(1).Max(p => Vector3.Angle(Vector3.forward, Flat(p)));
 
             Assert.AreEqual(45f, widestAngle, 1f, "Directions are cached on the first build and never recalculated.");
         }
 
-        private static (Vector2 min, Vector2 max) ExpectedBoundsXZ(BaseVisionMesh vision)
+        private static (Vector2 min, Vector2 max) ExpectedBoundsXZ(VisionField vision)
         {
-            float F(string name) => TestReflection.GetField<float>(vision, name);
-
-            switch (vision)
+            switch (vision.Shape)
             {
-                case VisionSquareMesh:
-                    return (new Vector2(-F("_width") / 2f, -F("_height") / 2f), new Vector2(F("_width") / 2f, F("_height") / 2f));
-                case VisionRhombusMesh:
+                case RectangleShape r:
+                    return (new Vector2(-r.Width / 2f, -r.Height / 2f), new Vector2(r.Width / 2f, r.Height / 2f));
+                case RhombusShape r:
                 {
-                    float half = F("_angleDegrees") * Mathf.Deg2Rad / 2f;
-                    float h = Mathf.Cos(half) * F("_sideLength");
-                    float v = Mathf.Sin(half) * F("_sideLength");
+                    float half = r.AngleDegrees * Mathf.Deg2Rad / 2f;
+                    float h = Mathf.Cos(half) * r.SideLength;
+                    float v = Mathf.Sin(half) * r.SideLength;
                     return (new Vector2(-h, -v), new Vector2(h, v));
                 }
-                case VisionArrowMesh:
-                    return (new Vector2(-F("_width") / 2f, 0f), new Vector2(F("_width") / 2f, F("_height") / 2f));
-                case VisionCircleMesh:
-                {
-                    float r = F("_visionRange");
-                    return (new Vector2(-r, -r), new Vector2(r, r));
-                }
-                case VisionHalfEllipseMesh:
-                {
-                    Vector3 offset = TestReflection.GetField<Vector3>(vision, "_centerOffset");
-                    float minZ = Mathf.Min(offset.z, F("_preLength"));
-                    return (new Vector2(-F("_width") / 2f, minZ), new Vector2(F("_width") / 2f, F("_preLength") + F("_height")));
-                }
-                case VisionOffsetTriangleMesh:
-                {
-                    Vector3 offset = TestReflection.GetField<Vector3>(vision, "_centerOffset");
-                    return (new Vector2(-F("_width") / 2f, Mathf.Min(offset.z, F("_height"))), new Vector2(F("_width") / 2f, F("_height")));
-                }
+                case ArrowShape a:
+                    return (new Vector2(-a.Width / 2f, 0f), new Vector2(a.Width / 2f, a.Height / 2f));
+                case CircleShape c:
+                    return (new Vector2(-c.Range, -c.Range), new Vector2(c.Range, c.Range));
+                case HalfEllipseShape e:
+                    return (new Vector2(-e.Width / 2f, Mathf.Min(e.CenterOffset.y, e.PreLength)),
+                        new Vector2(e.Width / 2f, e.PreLength + e.Height));
+                case OffsetTriangleShape t:
+                    return (new Vector2(-t.Width / 2f, Mathf.Min(t.CenterOffset.y, t.Height)), new Vector2(t.Width / 2f, t.Height));
                 default:
-                    Assert.Fail("No expected bounds for " + vision.GetType().Name);
+                    Assert.Fail("No expected bounds for " + vision.Shape.GetType().Name);
                     return default;
             }
         }

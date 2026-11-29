@@ -18,14 +18,14 @@ It supports six vision shapes, is configured entirely in the Inspector, and prev
 
 ## 📽️ Demo Preview
 
-| Shape | Mesh + Detector pair | Preview |
+| Shape | Class | Preview |
 |---|---|---|
-| **Circle / Sector** | `VisionCircleMesh` + `TargetCircleDetector` | ![](https://github.com/user-attachments/assets/1f34bb28-ebc9-4d96-980d-25c04aa4ec32) |
-| **Arrow** | `VisionArrowMesh` + `TargetArrowDetector` | ![](https://github.com/user-attachments/assets/3d156c53-6247-4b12-964c-b37761eb8e22) |
-| **Half Ellipse** | `VisionHalfEllipseMesh` + `TargetHalfEllipseDetector` | ![](https://github.com/user-attachments/assets/7428179c-7076-4655-a80b-7e3c62c0acfc) |
-| **Offset Triangle** | `VisionOffsetTriangleMesh` + `TargetOffsetTriangleDetector` | ![](https://github.com/user-attachments/assets/14311f6b-3cf5-4a4b-8e3b-7f0ded496cf4) |
-| **Square** | `VisionSquareMesh` + `TargetSquareDetector` | ![](https://github.com/user-attachments/assets/209ff446-9c2f-40d1-bcf4-e7555e82b437) |
-| **Rhombus** | `VisionRhombusMesh` + `TargetRhombusDetector` | ![](https://github.com/user-attachments/assets/7a5720b7-c31b-47d9-b20e-e50b0fe9806c) |
+| **Circle / Sector** | `CircleShape` | ![](https://github.com/user-attachments/assets/1f34bb28-ebc9-4d96-980d-25c04aa4ec32) |
+| **Arrow** | `ArrowShape` | ![](https://github.com/user-attachments/assets/3d156c53-6247-4b12-964c-b37761eb8e22) |
+| **Half Ellipse** | `HalfEllipseShape` | ![](https://github.com/user-attachments/assets/7428179c-7076-4655-a80b-7e3c62c0acfc) |
+| **Offset Triangle** | `OffsetTriangleShape` | ![](https://github.com/user-attachments/assets/14311f6b-3cf5-4a4b-8e3b-7f0ded496cf4) |
+| **Square** | `RectangleShape` | ![](https://github.com/user-attachments/assets/209ff446-9c2f-40d1-bcf4-e7555e82b437) |
+| **Rhombus** | `RhombusShape` | ![](https://github.com/user-attachments/assets/7a5720b7-c31b-47d9-b20e-e50b0fe9806c) |
 
 ## 📽️ Demo Videos
 
@@ -37,39 +37,41 @@ https://github.com/user-attachments/assets/8ce44c5d-a9ee-48d7-9dfa-58d729b61d30
 
 ## ⚙️ Features
 
-- 🧩 **Procedural vision mesh** for six shapes, rebuilt only when its parameters or transform change.
+- 🧩 **One shape, drawn and detected the same way**: six shapes, each described once and shared by the mesh and the detector.
+- ⚡ **Cheap when nothing is near**: the mesh stays static unless an obstacle is within reach; detection runs 10 times a second.
 - 🧱 **Obstacle clipping**: every edge ray is raycast against an obstacle mask, so the field stops at walls.
 - 🌗 **`RaycastOffset`** pulls the clipped edge back from surfaces to avoid z-fighting and clipping.
 - 🎯 **Target detection** with shape tests, height limits, and line-of-sight raycasts.
 - 📣 **Events**: `OnTargetDetected` and `OnTargetLost` fire only when the visible target changes.
-- 🧪 **Debug gizmos**: free rays in green, blocked rays in red, rays that hit targets in yellow, and detected targets in cyan.
-- 🛠️ **Editor-time preview**: `[ExecuteAlways]` meshes with **Create Mesh** / **Delete Mesh** buttons.
-- ♻️ **Extensible**: a new shape is one mesh class, one detector class, and a prefab.
+- 🧪 **Debug gizmos**: the shape outline in yellow, free rays in green, clipped rays in red, and the current target in cyan.
+- 🛠️ **Editor-time preview**: the `[ExecuteAlways]` mesh updates as you edit the shape; a **Rebuild** button forces it.
+- ♻️ **Extensible**: a new shape is one `VisionShape` class and a prefab.
 
 ## 🔍 How It Works
 
-Each vision prefab carries two components that work independently:
+Each vision prefab carries one shape and two components that read it:
 
 ```mermaid
 flowchart LR
     subgraph Prefab["Vision prefab (Resources/VisionCone)"]
-        Mesh["BaseVisionMesh subclass<br/>draws the field"]
-        Detector["BaseTargetDetector subclass<br/>finds targets"]
+        Field["VisionField<br/>the shape"]
+        Mesh["VisionFieldMesh<br/>draws the field"]
+        Detector["VisionFieldDetector<br/>finds targets"]
+        Field --> Mesh
+        Field --> Detector
     end
     Obstacles[("Obstacle layer")]
     Targets[("Target layer")]
-    Mesh -- "edge raycasts" --> Obstacles
-    Detector -- "OverlapSphere / shape test" --> Targets
+    Mesh -- "edge raycasts (only near obstacles)" --> Obstacles
+    Detector -- "OverlapSphere + shape formula" --> Targets
     Detector -- "line-of-sight raycast" --> Obstacles
     Detector -- "OnTargetDetected / OnTargetLost" --> VisionAI
     VisionAI --> WeaponAI["WeaponAI<br/>aim → shoot → idle"]
 ```
 
-- **`BaseVisionMesh`** owns the `MeshFilter` and `MeshRenderer`. Each subclass builds its outline from `_precision` / `_segments` directions, raycasts each one against `_obstacleMask`, and writes the vertices, triangles, normals and UVs into a dynamic mesh. Shadows, light probes and occlusion are turned off on the renderer.
-- **`BaseTargetDetector`** calls `FindVisibleTarget()` in every `Update()`, compares the result with the previous frame and raises `OnTargetLost` and `OnTargetDetected`.
-- **`ShapeTargetDetector`** (all six shapes) detects **analytically**, 10 times a second by default: one overlap query finds candidates, the shape's formula (`VisionShapeMath`) checks whether each is inside, and only those get up to three line-of-sight rays. It returns the **nearest** visible enemy. 50 observers watching 50 enemies cost about 0.3 ms per detection pass in the Editor.
-
-> The mesh and the detector have separate shape parameters (width, height, angle, and so on). Keep them identical when you tune a prefab — a test checks this.
+- **`VisionField`** holds the shape (`VisionShape`: circle/sector, rectangle, rhombus, arrow, offset triangle, half ellipse). The shape knows its outline, its reach and a `Contains(point)` formula, and tests check that the formula and the drawn outline agree.
+- **`VisionFieldMesh`** draws a triangle fan from the shape's centre to its outline. The topology is built once; while the cone moves, it clips the vertices against obstacles only when one is within reach, so in open space it costs almost nothing.
+- **`VisionFieldDetector`** detects **analytically**, 10 times a second by default: one overlap query finds candidates, the shape's formula checks whether each is inside, and only those get up to three line-of-sight rays. It returns the **nearest** visible enemy. 50 observers watching 50 enemies cost about 0.3 ms per detection pass in the Editor.
 
 ## 🚀 Quick Start (demo)
 
@@ -80,10 +82,10 @@ flowchart LR
 
 ## 🧰 Using the System in Your Scene
 
-1. Create a GameObject and add a **vision mesh** component (for example `VisionCircleMesh`). Assign a `MeshFilter`, a `MeshRenderer` and a material (`Assets/Resources/VisionCone/Vision_mat.mat`).
-2. Add the **matching detector** (for example `TargetCircleDetector`) and assign `Body` (the transform that looks forward), `Target Mask` and `Obstacle Mask`.
-3. Set `Obstacle Mask` on the mesh as well, then press **Create Mesh** to preview it in the Scene view.
-4. Enable **Is Show Debug** to see rays and hits as gizmos when the object is selected.
+1. Create a GameObject (it looks along its forward axis) and add **`VisionFieldMesh`** — it adds `VisionField`, `MeshFilter` and `MeshRenderer`. Pick the shape in `VisionField` and assign a material (`Assets/Resources/VisionCone/Vision_mat.mat`).
+2. Add **`VisionFieldDetector`** and set `Target Mask` and `Obstacle Mask`; set the same `Obstacle Mask` on the mesh.
+3. The field updates in the Scene view as you edit the shape; **Rebuild** forces it.
+4. Enable **Is Show Debug** to see the outline, clip rays and current target as gizmos when the object is selected.
 5. Subscribe to the detector events:
 
 ```csharp
@@ -97,17 +99,18 @@ Ready-made prefabs for all six shapes are in `Assets/Resources/VisionCone/`.
 
 ## 📐 Shape Parameters
 
-Shared mesh settings (`BaseVisionMesh`): `Obstacle Mask`, `Cone Material`, `Sort Order`, `Precision`.
-Shared detector settings (`BaseTargetDetector`): `Target Mask`, `Obstacle Mask`, `Body`, `Detection Interval` (seconds between checks, default 0.1), `Is Show Debug`, `Precision`.
+Mesh settings (`VisionFieldMesh`): `Cone Material`, `Sort Order`, `Clip Against Obstacles`, `Obstacle Mask`, `Raycast Offset`.
+Detector settings (`VisionFieldDetector`): `Target Mask`, `Obstacle Mask`, `Detection Interval` (seconds between checks, default 0.1), optional height window (`Height Below` / `Height Above`).
+Every shape also has `Segments` (outline resolution).
 
-| Shape | Main parameters |
+| Shape | Parameters |
 |---|---|
-| Circle / Sector | `Vision Angle` (up to 360°), `Vision Range`, `Raycast Offset`; detector also has `Height Above` / `Height Below` |
-| Arrow | `Width`, `Height`, `Tilt Angle` (−45…45°), `Segments`, `Raycast Offset` |
-| Half Ellipse | `Width`, `Height`, `Center Offset`, `Pre Length`, `Length`, `Segments`, `Raycast Offset` |
-| Offset Triangle | `Width`, `Height`, `Center Offset`, `Segments`, `Raycast Offset` |
-| Square | `Width`, `Height`, `Segments`, `Raycast Offset` |
-| Rhombus | `Side Length`, `Angle Degrees` (10…170°), `Segments`, `Raycast Offset` |
+| Circle / Sector (`CircleShape`) | `Range`, `Angle` (up to 360°) |
+| Arrow (`ArrowShape`) | `Width`, `Height`, `Tilt Angle` (−45…45°) |
+| Half Ellipse (`HalfEllipseShape`) | `Width`, `Height`, `Pre Length`, `Length`, `Center Offset` |
+| Offset Triangle (`OffsetTriangleShape`) | `Width`, `Height`, `Center Offset` |
+| Square (`RectangleShape`) | `Width`, `Height` |
+| Rhombus (`RhombusShape`) | `Side Length`, `Angle Degrees` (10…170°) |
 
 ## 🏗️ Project Architecture
 
@@ -146,7 +149,7 @@ sequenceDiagram
     GS->>HUD: create GameHud + LevelPresenter
     HUD->>LC: PlayLevel(visionType, moveSpeed)
     LC->>LC: VisionConeFactory creates the prefab under the player
-    LC->>LC: Player.SetBaseTargetDetector → VisionAI
+    LC->>LC: Player.SetTargetDetector → VisionAI
     LC->>LC: PlayerMover.MoveAlongPath(path)
 ```
 
@@ -174,9 +177,10 @@ Assets/
 │   ├── UI/                       # GameHud, LevelView, LevelPresenter
 │   ├── Utilities/Extensions/     # extension methods
 │   ├── VisionCone/               # ⭐ the vision system
-│   │   ├── Visions/              # BaseVisionMesh + 6 shapes
-│   │   ├── Detectors/            # BaseTargetDetector, ShapeTargetDetector + 6 shapes
-│   │   ├── Shapes/               # VisionShapeMath: point-in-shape formulas
+│   │   ├── VisionField.cs        # holds the shape
+│   │   ├── VisionFieldMesh.cs    # draws it
+│   │   ├── VisionFieldDetector.cs # detects inside it
+│   │   ├── Shapes/               # VisionShape + 6 shapes, VisionShapeMath
 │   │   ├── Factory/              # VisionConeFactory, VisionType
 │   │   ├── Provider/             # placeholder
 │   │   └── VisionAI.cs           # detector → weapon bridge
@@ -195,9 +199,9 @@ Assets/
 
 ### Adding a new vision shape
 
-1. Create `VisionMyShapeMesh : BaseVisionMesh` and implement `GenerateMesh()`. Override `ParamsChanged()` / `CacheParams()` for your parameters.
-2. Create `TargetMyShapeDetector : ShapeTargetDetector` and implement `ReachRadius` and `ContainsLocal(point)` with a formula that matches the mesh outline (add it to `VisionShapeMath`).
-3. In the Editor, create a prefab with both components in `Assets/Resources/VisionCone/`.
+1. Create `MyShape : VisionShape` (`[Serializable]`) with its parameters, `ReachRadius`, `Contains(point)`, `GetOutlinePoint(t)` and `GetParameterHash()`; the formula and the outline must describe the same area.
+2. In the Editor, create a prefab with `VisionField` (pick your shape), `VisionFieldMesh` and `VisionFieldDetector` in `Assets/Resources/VisionCone/`.
+3. Add the shape to `VisionShapeTests`, which checks the formula against the outline.
 4. Add a value to the end of `VisionType` whose name equals the prefab name. It appears in the HUD dropdown automatically.
 5. Register the shape in `VisionPrefabTests` and `VisionMeshGeometryTests`, then run the tests.
 
@@ -208,15 +212,15 @@ Assets/
 | Level path editor | `LevelPathMover` inspector | Position handles for every path point; add or delete points with hotkeys |
 | Level Path Hotkeys Settings | *Tools → Level Path Hotkeys Settings* | Configure the add/delete point keys (default `Q` / `E`) |
 | Prefab Batch Editor Window | *Tools → Prefab Batch Editor Window* | Apply a material and renderer settings to a whole prefab hierarchy |
-| Create / Delete Mesh | `BaseVisionMesh` inspector (Odin buttons) | Build or remove the vision mesh in Edit Mode |
+| Rebuild | `VisionFieldMesh` inspector (Odin button) | Rebuild the vision mesh in Edit Mode |
 
 ## 🧪 Tests
 
-167 automated tests live in `Assets/Tests`:
+208 automated tests live in `Assets/Tests`:
 
 | Suite | Count | What it checks |
 |---|---|---|
-| EditMode (`Tests.EditMode`) | 147 | Prefab wiring and layer masks, mesh/detector parameter parity, mesh geometry (valid upward triangles, full shape, wall clipping, sector area), detector vs. drawn field (inside seen, outside ignored, walls block, nearest wins, events), shape math, a 50-observer load test, Resources and scene integrity, Zenject bindings, HUD input parsing, save/load |
+| EditMode (`Tests.EditMode`) | 188 | Prefab wiring, shape types and layer masks, shape formula vs. outline agreement, mesh geometry (valid upward triangles, full shape, wall clipping, sector area), detector vs. drawn field (inside seen, outside ignored, walls block, nearest wins, events), shape math, a 50-observer load test, Resources and scene integrity, Zenject bindings, HUD input parsing, save/load |
 | PlayMode (`Tests.PlayMode`) | 20 | Boot → Game, `PlayLevel` for every shape, level restart, the full demo path for every shape, `PlayerMover`, reloading Game while the weapon aims |
 
 Run them from *Window → General → Test Runner*, or from a terminal while the Editor is open:

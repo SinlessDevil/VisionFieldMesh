@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Code.VisionCone.Detectors;
+using Code.VisionCone;
 using Code.VisionCone.Factory;
-using Code.VisionCone.Visions;
+using Code.VisionCone.Shapes;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -13,20 +13,14 @@ namespace Tests.EditMode
     {
         private const int EnemyLayer = 6;
 
-        private static readonly Dictionary<VisionType, (Type mesh, Type detector)> ExpectedComponents = new()
+        private static readonly Dictionary<VisionType, Type> ExpectedShapes = new()
         {
-            { VisionType.VisionArrow, (typeof(VisionArrowMesh), typeof(TargetArrowDetector)) },
-            { VisionType.VisionCircle, (typeof(VisionCircleMesh), typeof(TargetCircleDetector)) },
-            { VisionType.VisionHalfEllipse, (typeof(VisionHalfEllipseMesh), typeof(TargetHalfEllipseDetector)) },
-            { VisionType.VisionOffsetTriangle, (typeof(VisionOffsetTriangleMesh), typeof(TargetOffsetTriangleDetector)) },
-            { VisionType.VisionSquare, (typeof(VisionSquareMesh), typeof(TargetSquareDetector)) },
-            { VisionType.VisisonRhombus, (typeof(VisionRhombusMesh), typeof(TargetRhombusDetector)) },
-        };
-
-        // Shape parameters that must be identical on the mesh and the detector of one prefab.
-        private static readonly string[] SharedShapeFields =
-        {
-            "_width", "_height", "_tiltAngle", "_centerOffset", "_preLength", "_length", "_sideLength", "_angleDegrees",
+            { VisionType.VisionArrow, typeof(ArrowShape) },
+            { VisionType.VisionCircle, typeof(CircleShape) },
+            { VisionType.VisionHalfEllipse, typeof(HalfEllipseShape) },
+            { VisionType.VisionOffsetTriangle, typeof(OffsetTriangleShape) },
+            { VisionType.VisionSquare, typeof(RectangleShape) },
+            { VisionType.VisisonRhombus, typeof(RhombusShape) },
         };
 
         private static IEnumerable<VisionType> AllVisionTypes => VisionTestSandbox.AllVisionTypes;
@@ -40,38 +34,37 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void EveryVisionType_HasAnExpectedComponentPair() =>
-            CollectionAssert.AreEquivalent(AllVisionTypes, ExpectedComponents.Keys);
+        public void EveryVisionType_HasAnExpectedShape() =>
+            CollectionAssert.AreEquivalent(AllVisionTypes, ExpectedShapes.Keys);
 
         [TestCaseSource(nameof(AllVisionTypes))]
-        public void Prefab_ExistsWithMatchingMeshAndDetector(VisionType visionType)
+        public void Prefab_HasFieldMeshAndDetector_WithTheExpectedShape(VisionType visionType)
         {
             GameObject prefab = LoadPrefab(visionType);
-            (Type meshType, Type detectorType) = ExpectedComponents[visionType];
+            VisionField field = prefab.GetComponent<VisionField>();
 
-            Assert.AreEqual(meshType, prefab.GetComponent<BaseVisionMesh>()?.GetType(), "Vision mesh component");
-            Assert.AreEqual(detectorType, prefab.GetComponent<BaseTargetDetector>()?.GetType(), "Detector component");
+            Assert.IsNotNull(field, "VisionField");
+            Assert.IsNotNull(prefab.GetComponent<VisionFieldMesh>(), "VisionFieldMesh");
+            Assert.IsNotNull(prefab.GetComponent<VisionFieldDetector>(), "VisionFieldDetector");
+            Assert.AreEqual(ExpectedShapes[visionType], field.Shape?.GetType(), "Shape type");
         }
 
         [TestCaseSource(nameof(AllVisionTypes))]
-        public void Prefab_RequiredReferencesAreAssigned(VisionType visionType)
+        public void Prefab_RenderingReferencesAreAssigned(VisionType visionType)
         {
-            GameObject prefab = LoadPrefab(visionType);
-            BaseVisionMesh mesh = prefab.GetComponent<BaseVisionMesh>();
-            BaseTargetDetector detector = prefab.GetComponent<BaseTargetDetector>();
+            VisionFieldMesh mesh = LoadPrefab(visionType).GetComponent<VisionFieldMesh>();
 
             Assert.IsTrue(TestReflection.GetField<MeshFilter>(mesh, "_meshFilter") != null, "_meshFilter");
             Assert.IsTrue(TestReflection.GetField<MeshRenderer>(mesh, "_meshRenderer") != null, "_meshRenderer");
             Assert.IsTrue(TestReflection.GetField<Material>(mesh, "_coneMaterial") != null, "_coneMaterial");
-            Assert.IsTrue(TestReflection.GetField<Transform>(detector, "_body") != null, "detector _body");
         }
 
         [TestCaseSource(nameof(AllVisionTypes))]
         public void Prefab_LayerMasks_TargetEnemiesAndDoNotTreatEnemiesAsObstacles(VisionType visionType)
         {
             GameObject prefab = LoadPrefab(visionType);
-            BaseVisionMesh mesh = prefab.GetComponent<BaseVisionMesh>();
-            BaseTargetDetector detector = prefab.GetComponent<BaseTargetDetector>();
+            VisionFieldMesh mesh = prefab.GetComponent<VisionFieldMesh>();
+            VisionFieldDetector detector = prefab.GetComponent<VisionFieldDetector>();
 
             int targetMask = TestReflection.GetField<LayerMask>(detector, "_targetMask").value;
             int detectorObstacles = TestReflection.GetField<LayerMask>(detector, "_obstacleMask").value;
@@ -83,34 +76,27 @@ namespace Tests.EditMode
         }
 
         [TestCaseSource(nameof(AllVisionTypes))]
-        public void Prefab_MeshAndDetectorShapeParametersMatch(VisionType visionType)
+        public void Prefab_ShapeIsValid(VisionType visionType)
         {
-            GameObject prefab = LoadPrefab(visionType);
-            BaseVisionMesh mesh = prefab.GetComponent<BaseVisionMesh>();
-            BaseTargetDetector detector = prefab.GetComponent<BaseTargetDetector>();
-            List<string> mismatches = new();
+            VisionShape shape = LoadPrefab(visionType).GetComponent<VisionField>().Shape;
+            List<Vector2> outline = new();
+            shape.GetOutline(outline);
 
-            if (mesh is VisionCircleMesh)
-            {
-                CompareFields(mesh, "_visionAngle", detector, "_viewAngle", mismatches);
-                CompareFields(mesh, "_visionRange", detector, "_range", mismatches);
-            }
-
-            foreach (string field in SharedShapeFields)
-            {
-                if (TestReflection.HasField(mesh.GetType(), field) && TestReflection.HasField(detector.GetType(), field))
-                    CompareFields(mesh, field, detector, field, mismatches);
-            }
-
-            Assert.IsEmpty(mismatches, string.Join("\n", mismatches));
+            Assert.Greater(shape.ReachRadius, 0f, "Reach");
+            Assert.GreaterOrEqual(outline.Count, 3, "Outline points");
+            Assert.IsTrue(outline.All(p => p.magnitude <= shape.ReachRadius + 1e-3f), "Every outline point must be within the reach.");
+            Assert.IsTrue(shape.Contains(shape.FanCenter + (outline[outline.Count / 2] - shape.FanCenter) * 0.5f),
+                "A point halfway to the outline must be inside the shape.");
         }
 
-        private static void CompareFields(object mesh, string meshField, object detector, string detectorField, List<string> mismatches)
+        [Test]
+        public void CirclePrefab_KeepsItsHeightWindow()
         {
-            object meshValue = TestReflection.GetField<object>(mesh, meshField);
-            object detectorValue = TestReflection.GetField<object>(detector, detectorField);
-            if (!Equals(meshValue, detectorValue))
-                mismatches.Add($"mesh.{meshField}={meshValue} vs detector.{detectorField}={detectorValue}");
+            VisionFieldDetector detector = LoadPrefab(VisionType.VisionCircle).GetComponent<VisionFieldDetector>();
+
+            Assert.IsTrue(TestReflection.GetField<bool>(detector, "_useHeightWindow"));
+            Assert.AreEqual(1f, TestReflection.GetField<float>(detector, "_heightBelow"));
+            Assert.AreEqual(1f, TestReflection.GetField<float>(detector, "_heightAbove"));
         }
 
         private static GameObject LoadPrefab(VisionType visionType)

@@ -1,4 +1,3 @@
-using Code.VisionCone.Detectors;
 using Code.Weapon;
 using UnityEngine;
 
@@ -8,9 +7,9 @@ namespace Code.VisionCone
     {
         [SerializeField] private WeaponAI _weaponAI;
         
-        private BaseTargetDetector _detector;
+        private VisionFieldDetector _detector;
 
-        public void Initialize(BaseTargetDetector detector)
+        public void Initialize(VisionFieldDetector detector)
         {
             Dispose();
 

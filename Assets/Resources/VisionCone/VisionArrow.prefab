@@ -9,10 +9,11 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3992218412652331835}
-  - component: {fileID: 4050206963418688641}
-  - component: {fileID: -1787179872096853048}
   - component: {fileID: 807124777414652525}
   - component: {fileID: 3886996347500768357}
+  - component: {fileID: 7919848116245709233}
+  - component: {fileID: 4940915906543497618}
+  - component: {fileID: 7514148106303474580}
   m_Layer: 0
   m_Name: VisionArrow
   m_TagString: Untagged
@@ -35,56 +36,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &4050206963418688641
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1564536677428636741}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9a0b102bcf8c4d1993fb907838a20436, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  _meshRenderer: {fileID: 807124777414652525}
-  _meshFilter: {fileID: 3886996347500768357}
-  _obstacleMask:
-    serializedVersion: 2
-    m_Bits: 55
-  _coneMaterial: {fileID: 2100000, guid: 17eb323d7fdc02b4aba662823b34aed5, type: 2}
-  _sortOrder: 1
-  _precision: 300
-  _width: 12
-  _height: 20
-  _tiltAngle: 0
-  _segments: 64
-  _raycastOffset: 0.05
-  _isShowDebug: 0
---- !u!114 &-1787179872096853048
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1564536677428636741}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7a889a689d784fc7b5afdf02e71d64a5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  _targetMask:
-    serializedVersion: 2
-    m_Bits: 64
-  _obstacleMask:
-    serializedVersion: 2
-    m_Bits: 55
-  _body: {fileID: 3992218412652331835}
-  _isShowDebug: 1
-  _precision: 256
-  _width: 12
-  _height: 20
-  _tiltAngle: 0
 --- !u!23 &807124777414652525
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -102,6 +53,11 @@ MeshRenderer:
   m_ReflectionProbeUsage: 0
   m_RayTracingMode: 2
   m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -123,9 +79,11 @@ MeshRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 1
+  m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!33 &3886996347500768357
 MeshFilter:
@@ -135,3 +93,72 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1564536677428636741}
   m_Mesh: {fileID: 0}
+--- !u!114 &7919848116245709233
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1564536677428636741}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6bd39594383b65b45bae5877a2e26af6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game::Code.VisionCone.VisionField
+  _shape:
+    rid: 7612419953145413861
+  references:
+    version: 2
+    RefIds:
+    - rid: 7612419953145413861
+      type: {class: ArrowShape, ns: Code.VisionCone.Shapes, asm: Game}
+      data:
+        _segments: 64
+        _width: 12
+        _height: 20
+        _tiltAngle: 0
+--- !u!114 &4940915906543497618
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1564536677428636741}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f7234bfe6609ce45998ce8d9e49b19b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game::Code.VisionCone.VisionFieldMesh
+  _meshFilter: {fileID: 3886996347500768357}
+  _meshRenderer: {fileID: 807124777414652525}
+  _coneMaterial: {fileID: 2100000, guid: 17eb323d7fdc02b4aba662823b34aed5, type: 2}
+  _sortOrder: 1
+  _clipAgainstObstacles: 1
+  _obstacleMask:
+    serializedVersion: 2
+    m_Bits: 55
+  _raycastOffset: 0.05
+  _isShowDebug: 0
+--- !u!114 &7514148106303474580
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1564536677428636741}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f742ccb5c1c55b74396006d0768bf329, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game::Code.VisionCone.VisionFieldDetector
+  _targetMask:
+    serializedVersion: 2
+    m_Bits: 64
+  _obstacleMask:
+    serializedVersion: 2
+    m_Bits: 55
+  _detectionInterval: 0.1
+  _useHeightWindow: 0
+  _heightBelow: 1
+  _heightAbove: 1
+  _isShowDebug: 1

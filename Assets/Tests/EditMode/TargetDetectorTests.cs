@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
 using Code;
-using Code.VisionCone.Detectors;
 using Code.VisionCone.Factory;
-using Code.VisionCone.Visions;
+using Code.VisionCone;
+using Code.VisionCone.Shapes;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -21,15 +21,15 @@ namespace Tests.EditMode
         [TestCaseSource(nameof(AllVisionTypes))]
         public void Detector_SeesEnemyAnywhereInsideTheDrawnField(VisionType visionType)
         {
-            BaseVisionMesh vision = SpawnVision(visionType);
+            VisionField vision = SpawnVision(visionType);
             AssertDetectorMatchesMesh(vision);
         }
 
         [TestCaseSource(nameof(AllVisionTypes))]
         public void Detector_IgnoresEnemyOutsideTheDrawnField(VisionType visionType)
         {
-            BaseVisionMesh vision = SpawnVision(visionType);
-            BaseTargetDetector detector = vision.GetComponent<BaseTargetDetector>();
+            VisionField vision = SpawnVision(visionType);
+            VisionFieldDetector detector = vision.Detector;
             (Vector3 center, List<Vector3> outline) = GetWorldOutline(vision, Regenerate(vision));
             List<string> falsePositives = new();
 
@@ -53,8 +53,8 @@ namespace Tests.EditMode
         [TestCaseSource(nameof(AllVisionTypes))]
         public void Detector_DoesNotSeeEnemyBehindWall(VisionType visionType)
         {
-            BaseVisionMesh vision = SpawnVision(visionType);
-            BaseTargetDetector detector = vision.GetComponent<BaseTargetDetector>();
+            VisionField vision = SpawnVision(visionType);
+            VisionFieldDetector detector = vision.Detector;
             (Vector3 center, List<Vector3> outline) = GetWorldOutline(vision, Regenerate(vision));
             Vector3 edge = outline.OrderByDescending(p => Flat(p - center).magnitude).First();
             Vector3 direction = Flat(edge - center).normalized;
@@ -71,8 +71,8 @@ namespace Tests.EditMode
         [TestCaseSource(nameof(AllVisionTypes))]
         public void Detector_PrefersTheNearestEnemy(VisionType visionType)
         {
-            BaseVisionMesh vision = SpawnVision(visionType);
-            BaseTargetDetector detector = vision.GetComponent<BaseTargetDetector>();
+            VisionField vision = SpawnVision(visionType);
+            VisionFieldDetector detector = vision.Detector;
             (Vector3 center, List<Vector3> outline) = GetWorldOutline(vision, Regenerate(vision));
             List<Vector3> edges = outline.Where(p => Flat(p - center).magnitude > 3f).ToList();
             Vector3 longEdge = edges.OrderByDescending(p => Flat(p - center).magnitude).First();
@@ -96,8 +96,8 @@ namespace Tests.EditMode
         [Test]
         public void Detector_RaisesDetectedOnceAndLostWhenTargetLeaves()
         {
-            BaseVisionMesh vision = SpawnVision(VisionType.VisionCircle);
-            BaseTargetDetector detector = vision.GetComponent<BaseTargetDetector>();
+            VisionField vision = SpawnVision(VisionType.VisionCircle);
+            VisionFieldDetector detector = vision.Detector;
             List<string> events = new();
             detector.OnTargetDetected += e => events.Add("detected");
             detector.OnTargetLost += e => events.Add("lost");
@@ -114,8 +114,8 @@ namespace Tests.EditMode
         [Test]
         public void Detector_SwitchingTargets_RaisesLostThenDetected()
         {
-            BaseVisionMesh vision = SpawnVision(VisionType.VisionCircle);
-            BaseTargetDetector detector = vision.GetComponent<BaseTargetDetector>();
+            VisionField vision = SpawnVision(VisionType.VisionCircle);
+            VisionFieldDetector detector = vision.Detector;
             List<string> events = new();
             Enemy first = SpawnEnemy(Origin + new Vector3(0f, 0f, 3f));
             Enemy second = SpawnEnemy(Origin + new Vector3(0f, 0f, -4.5f));
@@ -135,10 +135,12 @@ namespace Tests.EditMode
         [TestCase(VisionType.VisionHalfEllipse)]
         public void Detector_WithCenterOffset_StillMatchesMesh(VisionType visionType)
         {
-            BaseVisionMesh vision = SpawnVision(visionType);
-            Vector3 offset = new(0f, 0f, -5f);
-            TestReflection.SetField(vision, "_centerOffset", offset);
-            TestReflection.SetField(vision.GetComponent<BaseTargetDetector>(), "_centerOffset", offset);
+            VisionField vision = SpawnVision(visionType);
+            Vector2 offset = new(0f, -5f);
+            if (vision.Shape is OffsetTriangleShape triangle)
+                triangle.CenterOffset = offset;
+            else
+                ((HalfEllipseShape)vision.Shape).CenterOffset = offset;
 
             AssertDetectorMatchesMesh(vision);
         }
@@ -146,9 +148,8 @@ namespace Tests.EditMode
         [Test]
         public void Detector_WithArrowTilt_StillMatchesMesh()
         {
-            BaseVisionMesh vision = SpawnVision(VisionType.VisionArrow);
-            TestReflection.SetField(vision, "_tiltAngle", 30f);
-            TestReflection.SetField(vision.GetComponent<BaseTargetDetector>(), "_tiltAngle", 30f);
+            VisionField vision = SpawnVision(VisionType.VisionArrow);
+            ((ArrowShape)vision.Shape).TiltAngle = 30f;
 
             AssertDetectorMatchesMesh(vision);
         }
@@ -156,18 +157,18 @@ namespace Tests.EditMode
         [Test]
         public void ArrowMesh_TiltAngle_RotatesTheField()
         {
-            BaseVisionMesh vision = SpawnVision(VisionType.VisionArrow);
+            VisionField vision = SpawnVision(VisionType.VisionArrow);
             Vector3 apexBefore = Regenerate(vision).vertices.OrderByDescending(p => p.z).First();
 
-            TestReflection.SetField(vision, "_tiltAngle", 30f);
+            ((ArrowShape)vision.Shape).TiltAngle = 30f;
             Vector3 apexAfter = Regenerate(vision).vertices.OrderByDescending(p => p.magnitude).First();
 
             Assert.AreEqual(30f, Vector3.Angle(Flat(apexBefore), Flat(apexAfter)), 2f, "_tiltAngle is exposed on the mesh but not applied to its geometry.");
         }
 
-        private void AssertDetectorMatchesMesh(BaseVisionMesh vision)
+        private void AssertDetectorMatchesMesh(VisionField vision)
         {
-            BaseTargetDetector detector = vision.GetComponent<BaseTargetDetector>();
+            VisionFieldDetector detector = vision.Detector;
             (Vector3 center, List<Vector3> outline) = GetWorldOutline(vision, Regenerate(vision));
             List<string> missed = new();
             int checkedPoints = 0;
@@ -213,7 +214,7 @@ namespace Tests.EditMode
             return distance < edgeDistance + margin;
         }
 
-        private static void Tick(BaseTargetDetector detector)
+        private static void Tick(VisionFieldDetector detector)
         {
             Physics.SyncTransforms();
             TestReflection.Invoke(detector, "Update");
