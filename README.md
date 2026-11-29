@@ -66,13 +66,14 @@ flowchart LR
 ```
 
 - **`BaseVisionMesh`** owns the `MeshFilter` and `MeshRenderer`. Each subclass builds its outline from `_precision` / `_segments` directions, raycasts each one against `_obstacleMask`, and writes the vertices, triangles, normals and UVs into a dynamic mesh. Shadows, light probes and occlusion are turned off on the renderer.
-- **`BaseTargetDetector`** calls `FindVisibleTarget()` in every `Update()`. Subclasses test whether a collider on `_targetMask` is inside their shape and within height limits, then raycast from `_body` against `_obstacleMask`. The base class compares the result with the previous frame and raises `OnTargetLost` and `OnTargetDetected`.
+- **`BaseTargetDetector`** calls `FindVisibleTarget()` in every `Update()`, compares the result with the previous frame and raises `OnTargetLost` and `OnTargetDetected`.
+- **`RaycastTargetDetector`** (Arrow, Half Ellipse, Offset Triangle, Square, Rhombus) casts a ray from the shape centre to every outline point — the same fan the mesh is built from — and returns the **nearest** enemy that no obstacle hides. **`TargetCircleDetector`** uses `OverlapSphere` with angle, height and line-of-sight checks.
 
-> The mesh and the detector have separate shape parameters (width, height, angle, and so on). Keep them in sync when you tune a prefab.
+> The mesh and the detector have separate shape parameters (width, height, angle, and so on). Keep them identical when you tune a prefab — a test checks this.
 
 ## 🚀 Quick Start (demo)
 
-1. Open the project in **Unity 2022.3.21f1**.
+1. Open the project in **Unity 6000.5.3f1**.
 2. Open `Assets/Scenes/Boot.unity` and enter Play Mode. The boot scene loads `Game.unity` automatically.
 3. In the HUD, choose a vision shape from the dropdown, enter a movement speed, and press **Start**.
 4. The player follows the level path. When an enemy enters the field, the turret aims and fires, and the enemy disappears with a VFX.
@@ -90,7 +91,7 @@ _detector.OnTargetDetected += enemy => Debug.Log($"🎯 Seen: {enemy.name}");
 _detector.OnTargetLost += enemy => Debug.Log($"👀 Lost: {enemy.name}");
 ```
 
-Targets are found by component: a collider on the target layer must have an `Enemy` component (`Code.Enemy`).
+Targets are found by component: a collider on the target layer must have an `Enemy` component (`Code.Enemy`). Keep the owner's own colliders off the obstacle layers — the demo player uses a separate `Player` layer so its field never clips against itself.
 
 Ready-made prefabs for all six shapes are in `Assets/Resources/VisionCone/`.
 
@@ -114,12 +115,13 @@ Shared detector settings (`BaseTargetDetector`): `Target Mask`, `Obstacle Mask`,
 
 | Area | Choice |
 |---|---|
-| Engine | Unity **2022.3.21f1**, **URP 14.0.10** (Forward; depth/opaque textures and HDR off) |
+| Engine | Unity **6000.5.3f1**, **URP 17.5.0** (Forward; depth/opaque textures and HDR off) |
 | Dependency injection | **Zenject / Extenject** (`ProjectContext` + `SceneContext`) |
 | Async | **UniTask** |
 | Tweens | **DOTween** |
 | Inspector & editor tools | **Odin Inspector** (attributes, `OdinEditorWindow`, serialization) |
-| UI | **uGUI** + **TextMesh Pro**, View / Presenter split |
+| UI | **uGUI 2.5** + **TextMesh Pro**, View / Presenter split |
+| Tests | **Unity Test Framework 1.7** (EditMode + PlayMode) |
 | Asset loading | `Resources` through `IInstantiator.InstantiatePrefabResource` |
 | Saves | `PlayerPrefs` + Odin JSON serialization |
 
@@ -142,7 +144,7 @@ sequenceDiagram
     GS->>GS: load or create PlayerData
     GS->>GS: UI root, camera, player, enemies
     GS->>HUD: create GameHud + LevelPresenter
-    HUD->>LC: PlayLevel(visionType, value)
+    HUD->>LC: PlayLevel(visionType, moveSpeed)
     LC->>LC: VisionConeFactory creates the prefab under the player
     LC->>LC: Player.SetBaseTargetDetector → VisionAI
     LC->>LC: PlayerMover.MoveAlongPath(path)
@@ -151,7 +153,7 @@ sequenceDiagram
 - **`BootstrapInstaller`** (on `Assets/Resources/ProjectContext.prefab`) is the app-wide composition root. It binds `PlayerFactory`, `EnemyFactory`, `VisionConeFactory`, `UIFactory`, the camera, player and enemy providers, `PrefsSaveLoadService`, `PersistenceProgressService`, `LevelController` and `StaticDataService`.
 - **`GameInstaller`** (on `SceneContext_Game` in `Game.unity`) holds the scene references (player spawn point, enemy spawn points, `LevelPathMover`), binds `GameStarter` and `GameUpdater`, and forwards `Update()` to `GameUpdater`, which drives `CameraFollowing`.
 - **`VisionConeFactory`** loads `Resources/VisionCone/<VisionType>`. The `VisionType` enum names must match the prefab names, and the enum order is the HUD dropdown order.
-- **`VisionAI`** listens to the detector and drives **`WeaponAI`**, a small UniTask state sequence: idle (bobbing via DOTween) → aim and follow the target → shoot (VFX, `Enemy.SetDead()`) → idle.
+- **`VisionAI`** listens to the detector and drives **`WeaponAI`**, a small UniTask state sequence: idle (bobbing via DOTween) → aim and follow the target → shoot (VFX, `Enemy.SetDead()`) → idle. Each transition cancels the previous one, and everything stops when the weapon is destroyed.
 
 ### Folder structure
 
@@ -173,7 +175,7 @@ Assets/
 │   ├── Utilities/Extensions/     # extension methods
 │   ├── VisionCone/               # ⭐ the vision system
 │   │   ├── Visions/              # BaseVisionMesh + 6 shapes
-│   │   ├── Detectors/            # BaseTargetDetector + 6 shapes
+│   │   ├── Detectors/            # BaseTargetDetector, RaycastTargetDetector + 6 shapes
 │   │   ├── Factory/              # VisionConeFactory, VisionType
 │   │   ├── Provider/             # placeholder
 │   │   └── VisionAI.cs           # detector → weapon bridge
@@ -186,15 +188,17 @@ Assets/
 │   ├── StaticData/               # ScriptableObject assets
 │   └── URP/                      # URP asset and renderer
 ├── ResourcesStatic/              # art & VFX: Stickman, Hypercasual Action Props, Cartoon FX, Toony Colors Pro
-└── Scenes/                       # Boot.unity, Game.unity
+├── Scenes/                       # Boot.unity, Game.unity
+└── Tests/                        # EditMode + PlayMode test assemblies
 ```
 
 ### Adding a new vision shape
 
 1. Create `VisionMyShapeMesh : BaseVisionMesh` and implement `GenerateMesh()`. Override `ParamsChanged()` / `CacheParams()` for your parameters.
-2. Create `TargetMyShapeDetector : BaseTargetDetector` and implement `FindVisibleTarget()` with the same shape math.
+2. Create `TargetMyShapeDetector : RaycastTargetDetector` and implement `RayOrigin`, `EdgePointCount` and `GetEdgePointWorld(i)` with the same outline formula as the mesh.
 3. In the Editor, create a prefab with both components in `Assets/Resources/VisionCone/`.
 4. Add a value to the end of `VisionType` whose name equals the prefab name. It appears in the HUD dropdown automatically.
+5. Register the shape in `VisionPrefabTests` and `VisionMeshGeometryTests`, then run the tests.
 
 ## 🧑‍💻 Editor Tools
 
@@ -205,18 +209,38 @@ Assets/
 | Prefab Batch Editor Window | *Tools → Prefab Batch Editor Window* | Apply a material and renderer settings to a whole prefab hierarchy |
 | Create / Delete Mesh | `BaseVisionMesh` inspector (Odin buttons) | Build or remove the vision mesh in Edit Mode |
 
+## 🧪 Tests
+
+135 automated tests live in `Assets/Tests`:
+
+| Suite | Count | What it checks |
+|---|---|---|
+| EditMode (`Tests.EditMode`) | 115 | Prefab wiring and layer masks, mesh/detector parameter parity, mesh geometry (valid upward triangles, full shape, wall clipping, sector area), detector vs. drawn field (inside seen, outside ignored, walls block, nearest wins, events), Resources and scene integrity, Zenject bindings, HUD input parsing, save/load |
+| PlayMode (`Tests.PlayMode`) | 20 | Boot → Game, `PlayLevel` for every shape, level restart, the full demo path for every shape, `PlayerMover`, reloading Game while the weapon aims |
+
+Run them from *Window → General → Test Runner*, or from a terminal while the Editor is open:
+
+```bash
+unity command test run --mode editor --filter Tests.EditMode --filter-type Assembly
+unity command test run --mode playmode --filter Tests.PlayMode --filter-type Assembly --async-tests true
+unity command test status --detail failures
+```
+
 ## 🤖 AI-Assisted Development
 
 The project includes the [AI Unity Pipeline](https://github.com/SinlessDevil/AI-UnityPipeline) setup for coding agents:
 
-| File | Purpose |
+| Part | Purpose |
 |---|---|
-| `CLAUDE.md` | Project rules for Claude Code: architecture, conventions, Git style, known issues |
+| `CLAUDE.md` | Project rules for Claude Code: architecture, conventions, Git style, CLI commands, tests |
 | `AGENTS.md` | The same rules for OpenAI Codex |
 | `.claude/skills/feature-cycle` | Implement a feature in a `feature/<name>` branch, verify it in Unity, and leave `Docs/Features/<name>/Status.md` |
 | `.claude/skills/chat-notes` | Save a dated summary of a chat to `Docs/` |
+| `com.unity.pipeline` | Unity Pipeline package: lets the Unity CLI and MCP drive the open Editor |
+| Unity MCP | `unity mcp --project-path <project>` registered as an MCP server for the agent |
+| Unity agent plugin | Official `unity@unity-agent-plugin` skills for Claude Code |
 
-The official Unity agent plugin and the Unity MCP connection require Unity 6+, so they are not set up for this Unity 2022.3 project.
+To connect your own agent, install the [Unity CLI](https://docs.unity.com/en-us/unity-cli/use-unity-cli), open the project, then run `unity mcp configure <client> --project-path <path-to-project>` (see `unity mcp configure --list`).
 
 ## 🔁 Level Behaviour
 
@@ -226,8 +250,8 @@ The official Unity agent plugin and the Unity MCP connection require Unity 6+, s
 
 ## ✅ Requirements
 
-- Unity **2022.3.21f1** (the pinned version) with **URP 14**
-- Odin Inspector (vision components use its attributes and buttons)
+- Unity **6000.5.3f1** (the pinned version) with **URP 17.5**
+- Odin Inspector (vision components use its attributes and buttons). The bundled version predates Unity 6.5 and logs editor exceptions on load; update it from the Asset Store.
 - Zenject/Extenject, UniTask and DOTween for the demo game (included in `Assets/Plugins`)
 
 ## 📄 License
