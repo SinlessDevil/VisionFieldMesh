@@ -13,7 +13,10 @@ namespace Code.VisionCone.Detectors
         protected override Enemy FindVisibleTarget()
         {
             Collider[] colliders = Physics.OverlapSphere(transform.position, _range, _targetMask);
-            foreach (var col in colliders)
+            Enemy closestEnemy = null;
+            float closestDistance = float.MaxValue;
+
+            foreach (Collider col in colliders)
             {
                 if (!col.TryGetComponent(out Enemy enemy))
                     continue;
@@ -28,6 +31,9 @@ namespace Code.VisionCone.Detectors
                 if (angle > _viewAngle / 2f || distance > _range || height > _heightAbove || height < -_heightBelow)
                     continue;
 
+                if (distance >= closestDistance)
+                    continue;
+
                 Vector3 rayDir = flatDir.normalized;
                 if (Physics.Raycast(_body.position, rayDir, out RaycastHit hit, distance, _obstacleMask))
                 {
@@ -35,10 +41,11 @@ namespace Code.VisionCone.Detectors
                         continue;
                 }
 
-                return enemy;
+                closestEnemy = enemy;
+                closestDistance = distance;
             }
 
-            return null;
+            return closestEnemy;
         }
 
 #if UNITY_EDITOR

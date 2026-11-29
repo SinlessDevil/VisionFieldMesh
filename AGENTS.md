@@ -27,7 +27,7 @@ Use Unity **2022.3.21f1**, pinned in `ProjectSettings/ProjectVersion.txt`. Do no
 
 There is no CLI build/test wrapper and no CI in this repo. Everything runs through the Unity Editor or `Unity.exe -batchmode`.
 
-- **Run the demo:** open `Assets/Scenes/Boot.unity` and enter Play Mode. Build Settings contain `Boot` and `Game`; `BootstrapInstaller.Initialize()` loads `Game` by name. In the HUD pick a vision type in the dropdown, enter the movement value and press Start.
+- **Run the demo:** open `Assets/Scenes/Boot.unity` and enter Play Mode. Build Settings contain `Boot` and `Game`; `BootstrapInstaller.Initialize()` loads `Game` by name. In the HUD pick a vision type in the dropdown, enter the movement speed and press Start; pressing Start again restarts the level.
 - **Tests:** the project has no game tests yet (`com.unity.test-framework` 1.1.33 is installed; the only test asmdefs belong to Zenject/UniTask plugins). If tests are needed, create `Assets/Tests/{EditMode,PlayMode}` with their own asmdefs referencing `Game`. Batch mode: `Unity.exe -runTests -batchmode -projectPath . -testPlatform EditMode -testResults results.xml` (swap `PlayMode` for the other suite; add `-testFilter` to target a fixture or test). Use the 2022.3.21f1 Editor installed through Unity Hub.
 - **Editor tools (custom menu items):**
   - *Tools → Level Path Hotkeys Settings* — keys for adding/deleting `LevelPathMover` points in the Scene view (default `Q` / `E`, stored in `EditorPrefs`).
@@ -95,11 +95,10 @@ These are the project's standing conventions — follow them for new code unless
 ### Testing
 - Unit tests are optional and per-task. After finishing a feature, ask whether tests are wanted. Shape math in the detectors is a good EditMode candidate; detection events and `WeaponAI` need PlayMode.
 
-### Known issues (don't be surprised; fix only when asked)
-- `Assets/Code/Levels/LevelPathMover.cs` uses `UnityEditor.Undo`/`EditorUtility` in the runtime `Game` assembly without `#if UNITY_EDITOR`, so player builds fail to compile.
-- `LevelController.GetPath()` reverses `LevelPathMover.Points` in place, and the points are local to the mover but used as world positions.
-- `PlayLevel` can be triggered repeatedly: it spawns another vision prefab and re-initializes `VisionAI` without disposing the previous detector.
-- The HUD value labelled as time is passed to `MoveAlongPath` as speed; `0` makes the movement never finish.
+### Level lifecycle
+- `LevelController.PlayLevel` is a restart: it cancels the running path, releases the previous detector (`Player.ClearTargetDetector` also resets `WeaponAI`), destroys the previous vision prefab, revives all enemies, then spawns the new vision and starts moving.
+- The path is `LevelPathMover.GetWorldPoints()` in reverse order (the authored points are local to the mover). Don't mutate `Points` at runtime.
+- The HUD number is the movement **speed**; `LevelPresenter` clamps it to at least `0.1` and `PlayerMover.MoveAlongPath` throws on non-positive speed.
 
 ### Working in this repo via the filesystem (agent constraints)
 - **Edit code files by default** — `.cs`, `.asmdef`, and `.shader`/`.hlsl` you own. Read anything (`.meta`, `.asset`, `.prefab`, `.unity`, `.mat`) to understand the project, but don't hand-edit Unity-serialized assets unless the user explicitly asks; use the Editor for scenes, prefabs, materials and settings.

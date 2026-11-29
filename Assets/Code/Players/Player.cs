@@ -30,6 +30,11 @@ namespace Code.Players
             _visionAI.Initialize(baseTargetDetector);
         }
 
+        public void ClearTargetDetector()
+        {
+            _visionAI.ReleaseDetector();
+        }
+
         public void Dispose()
         {
             _visionAI.Dispose();

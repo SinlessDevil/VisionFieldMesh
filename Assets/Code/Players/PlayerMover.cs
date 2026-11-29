@@ -1,3 +1,5 @@
+using System;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 
@@ -7,8 +9,11 @@ namespace Code.Players
     {
         private float _rotationSpeed = 5f;
 
-        public async UniTask MoveAlongPath(float moveSpeed, Vector3[] path)
+        public async UniTask MoveAlongPath(float moveSpeed, Vector3[] path, CancellationToken token)
         {
+            if (moveSpeed <= 0f)
+                throw new ArgumentOutOfRangeException(nameof(moveSpeed), moveSpeed, "Move speed must be positive.");
+
             Transform t = transform;
 
             for (int i = 0; i < path.Length - 1; i++)
@@ -36,11 +41,11 @@ namespace Code.Players
                         t.rotation = Quaternion.Slerp(t.rotation, lookRot, _rotationSpeed * Time.deltaTime);
                     }
 
-                    await UniTask.Yield();
+                    await UniTask.Yield(token);
                 }
             }
 
             Debug.Log("Path completed.");
         }
-    }   
+    }
 }

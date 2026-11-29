@@ -100,6 +100,7 @@ namespace Code.VisionCone.Detectors
                 }
             }
         }
+#endif
 
         private Vector3 GetPointOnRhombusEdge(float t)
         {
@@ -115,6 +116,5 @@ namespace Code.VisionCone.Detectors
                 _    => Vector3.Lerp(new Vector3(-halfWidth, 0, 0f), new Vector3(-halfWidth, 0, 0f), total - 3f)
             };
         }
-#endif
     }
 }

@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using Sirenix.OdinInspector;
-using UnityEditor;
 using UnityEngine;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 namespace Code.Levels
 {
@@ -20,6 +22,15 @@ namespace Code.Levels
 
         public List<Vector3> Points => _points;
         public bool LoopPath => _loopPath;
+
+        public Vector3[] GetWorldPoints()
+        {
+            Vector3[] worldPoints = new Vector3[_points.Count];
+            for (int i = 0; i < _points.Count; i++)
+                worldPoints[i] = transform.TransformPoint(_points[i]);
+
+            return worldPoints;
+        }
 
         private void Reset()
         {
@@ -52,6 +63,7 @@ namespace Code.Levels
             }
         }
 
+#if UNITY_EDITOR
         [Button("Add Point")]
         private void AddPoint()
         {
@@ -60,5 +72,6 @@ namespace Code.Levels
             _points.Add(newPoint);
             EditorUtility.SetDirty(this);
         }
+#endif
     }
 }

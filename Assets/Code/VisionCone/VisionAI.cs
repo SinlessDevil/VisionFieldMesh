@@ -12,14 +12,25 @@ namespace Code.VisionCone
 
         public void Initialize(BaseTargetDetector detector)
         {
+            Dispose();
+
             _detector = detector;
-            
+
             _detector.OnTargetDetected += HandleTargetDetected;
             _detector.OnTargetLost += HandleTargetLost;
         }
 
+        public void ReleaseDetector()
+        {
+            Dispose();
+            _weaponAI.StopFiring();
+        }
+
         public void Dispose()
         {
+            if (_detector == null)
+                return;
+
             _detector.OnTargetDetected -= HandleTargetDetected;
             _detector.OnTargetLost -= HandleTargetLost;
             

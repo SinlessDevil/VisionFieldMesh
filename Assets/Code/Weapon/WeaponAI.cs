@@ -46,6 +46,14 @@ namespace Code.Weapon
             IdleState().Forget();
         }
 
+        public void StopFiring()
+        {
+            if (_currentTarget == null)
+                return;
+
+            StopFiring(_currentTarget);
+        }
+
         private async UniTaskVoid HandleFireSequenceAsync(CancellationToken token)
         {
             try

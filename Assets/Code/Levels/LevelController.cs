@@ -1,4 +1,5 @@
-using System.Collections.Generic;
+using System;
+using System.Threading;
 using Code.Enemies.Provider;
 using UnityEngine;
 using Code.Players;
@@ -7,6 +8,7 @@ using Code.VisionCone.Detectors;
 using Code.VisionCone.Factory;
 using Code.VisionCone.Visions;
 using Cysharp.Threading.Tasks;
+using Object = UnityEngine.Object;
 
 namespace Code.Levels
 {
@@ -15,8 +17,10 @@ namespace Code.Levels
         private readonly IPlayerProvider _playerProvider;
         private readonly IEnemyProvider _enemiesProvider;
         private readonly IVisionConeFactory _visionConeFactory;
-        
+
         private LevelPathMover _levelPathMover;
+        private BaseVisionMesh _currentVisionMesh;
+        private CancellationTokenSource _moveCancellation;
 
         public LevelController(
             IPlayerProvider playerProvider,
@@ -27,46 +31,83 @@ namespace Code.Levels
             _enemiesProvider = enemiesProvider;
             _visionConeFactory = visionConeFactory;
         }
-        
+
+        private Player Player => _playerProvider.Player;
+
         public void SetLevelPathMover(LevelPathMover levelPathMover)
         {
             _levelPathMover = levelPathMover;
         }
-        
-        public void PlayLevel(VisionType visionType, float timeLevel)
+
+        public void PlayLevel(VisionType visionType, float moveSpeed)
         {
+            StopLevel();
+            ReviveEnemies();
             SetVisionConeToPlayer(visionType);
 
-            PlayAnimationMovePlayer(timeLevel);
+            _moveCancellation = new CancellationTokenSource();
+            MovePlayerAlongPath(moveSpeed, _moveCancellation.Token).Forget();
         }
 
         public void Dispose()
         {
+            CancelMovement();
+
+            _currentVisionMesh = null;
             _levelPathMover = null;
+        }
+
+        private void StopLevel()
+        {
+            CancelMovement();
+
+            if (_currentVisionMesh == null)
+                return;
+
+            Player.ClearTargetDetector();
+            Object.Destroy(_currentVisionMesh.gameObject);
+            _currentVisionMesh = null;
+        }
+
+        private void CancelMovement()
+        {
+            _moveCancellation?.Cancel();
+            _moveCancellation?.Dispose();
+            _moveCancellation = null;
+        }
+
+        private void ReviveEnemies()
+        {
+            foreach (Enemy enemy in _enemiesProvider.Enemies)
+                enemy.SetRevive();
         }
 
         private void SetVisionConeToPlayer(VisionType visionType)
         {
-            GameObject playerPosition = _playerProvider.Player.ParentVisionMesh;
-            BaseVisionMesh visionCone = _visionConeFactory.CreateVisionMesh(playerPosition, visionType);
-            BaseTargetDetector baseTargetDetector = visionCone.GetComponent<BaseTargetDetector>();
-            _playerProvider.Player.SetBaseTargetDetector(baseTargetDetector);
+            GameObject playerPosition = Player.ParentVisionMesh;
+            _currentVisionMesh = _visionConeFactory.CreateVisionMesh(playerPosition, visionType);
+            BaseTargetDetector baseTargetDetector = _currentVisionMesh.GetComponent<BaseTargetDetector>();
+            Player.SetBaseTargetDetector(baseTargetDetector);
         }
-        
-        private async UniTask PlayAnimationMovePlayer(float speed)
+
+        private async UniTaskVoid MovePlayerAlongPath(float moveSpeed, CancellationToken token)
         {
-            await Player.PlayerMover.MoveAlongPath(speed,GetPath());
-            
-            Debug.Log("Player Completed Path");
+            try
+            {
+                await Player.PlayerMover.MoveAlongPath(moveSpeed, GetPath(), token);
+                Debug.Log("Player Completed Path");
+            }
+            catch (OperationCanceledException)
+            {
+                Debug.Log("Player path cancelled.");
+            }
         }
-        
+
         private Vector3[] GetPath()
         {
-            List<Vector3> path = _levelPathMover.Points;
-            path.Reverse();
-            return path.ToArray();
+            Vector3[] path = _levelPathMover.GetWorldPoints();
+            Array.Reverse(path);
+            return path;
         }
-        
-        private Player Player => _playerProvider.Player;
     }
 }

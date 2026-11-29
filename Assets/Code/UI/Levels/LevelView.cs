@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 using Code.VisionCone.Factory;
 
@@ -9,7 +10,8 @@ namespace Code.UI.Levels
 {
     public class LevelView : MonoBehaviour
     {
-        [SerializeField] private TMP_InputField _timeProgressLevel;
+        [FormerlySerializedAs("_timeProgressLevel")]
+        [SerializeField] private TMP_InputField _moveSpeedInput;
         [SerializeField] private TMP_Dropdown _levelDropdown;
         [SerializeField] private Button _startLevelButton;
 
@@ -47,10 +49,10 @@ namespace Code.UI.Levels
 
         private void OnPlayLevel()
         {
-            var visionType = _levelPresenter.GetVisionTypeFromInput(_levelDropdown);
-            var timeProgress = _levelPresenter.GetTimeProgressFromInput(_timeProgressLevel);
-            
-            _levelPresenter.OnPlayLevel(visionType, timeProgress);
+            VisionType visionType = _levelPresenter.GetVisionTypeFromInput(_levelDropdown);
+            float moveSpeed = _levelPresenter.GetMoveSpeedFromInput(_moveSpeedInput);
+
+            _levelPresenter.OnPlayLevel(visionType, moveSpeed);
         }
     }
 }

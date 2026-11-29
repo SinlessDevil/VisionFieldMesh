@@ -74,7 +74,7 @@ flowchart LR
 
 1. Open the project in **Unity 2022.3.21f1**.
 2. Open `Assets/Scenes/Boot.unity` and enter Play Mode. The boot scene loads `Game.unity` automatically.
-3. In the HUD, choose a vision shape from the dropdown, enter a movement value, and press **Start**.
+3. In the HUD, choose a vision shape from the dropdown, enter a movement speed, and press **Start**.
 4. The player follows the level path. When an enemy enters the field, the turret aims and fires, and the enemy disappears with a VFX.
 
 ## 🧰 Using the System in Your Scene
@@ -218,13 +218,11 @@ The project includes the [AI Unity Pipeline](https://github.com/SinlessDevil/AI-
 
 The official Unity agent plugin and the Unity MCP connection require Unity 6+, so they are not set up for this Unity 2022.3 project.
 
-## ⚠️ Known Limitations
+## 🔁 Level Behaviour
 
-- `LevelPathMover` calls `UnityEditor` APIs without `#if UNITY_EDITOR`, so player builds don't compile yet. The demo runs in the Editor.
-- Pressing **Start** again spawns another vision prefab instead of replacing the current one.
-- The HUD value is used as movement **speed**; `0` makes the player never finish the path.
-- `LevelPathMover` points are local, but the player uses them as world positions, so keep the path object at the origin.
-- A detector reports the first visible target it finds, not the nearest one.
+- Pressing **Start** again restarts the level: the previous vision field is removed, enemies are revived, and the player starts the path from the beginning with the newly selected shape.
+- The HUD number is the movement **speed** (units per second, minimum `0.1`). Both `1.5` and `1,5` are accepted.
+- Every detector reports the **nearest** visible target.
 
 ## ✅ Requirements
 
