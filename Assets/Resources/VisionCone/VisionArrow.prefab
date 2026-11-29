@@ -61,7 +61,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 17eb323d7fdc02b4aba662823b34aed5, type: 2}
+  - {fileID: 2100000, guid: 635608ce22c7ae246b5973c02cc32067, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -131,9 +131,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game::Code.VisionCone.VisionFieldMesh
   _meshFilter: {fileID: 3886996347500768357}
   _meshRenderer: {fileID: 807124777414652525}
-  _coneMaterial: {fileID: 2100000, guid: 17eb323d7fdc02b4aba662823b34aed5, type: 2}
+  _coneMaterial: {fileID: 2100000, guid: 635608ce22c7ae246b5973c02cc32067, type: 2}
   _sortOrder: 1
-  _clipAgainstObstacles: 1
+  _occlusionMode: 2
   _obstacleMask:
     serializedVersion: 2
     m_Bits: 55

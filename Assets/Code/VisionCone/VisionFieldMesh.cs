@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Code.VisionCone.Occlusion;
 using Code.VisionCone.Shapes;
 using Sirenix.OdinInspector;
 using UnityEngine;
@@ -6,10 +7,22 @@ using UnityEngine.Rendering;
 
 namespace Code.VisionCone
 {
+    /// <summary>How a vision field is hidden behind obstacles.</summary>
+    public enum VisionOcclusionMode
+    {
+        /// <summary>Not occluded: the whole shape is always drawn.</summary>
+        None = 0,
+        /// <summary>The mesh's vertices are clipped with one raycast per outline point (CPU fallback).</summary>
+        CpuRaycasts = 1,
+        /// <summary>The mesh stays static; the <c>VisionField/Cone</c> shader hides occluded pixels via <see cref="VisionOcclusion"/>.</summary>
+        Gpu = 2,
+    }
+
     /// <summary>
     /// Draws a <see cref="VisionField"/> as a triangle fan from the shape's centre to its outline.
-    /// Triangles, normals and UVs are built once per shape; while moving, only vertices change, and only
-    /// when obstacles are actually within reach (otherwise the static, unclipped field is kept).
+    /// Triangles, normals and UVs are built once per shape. With <see cref="VisionOcclusionMode.Gpu"/> the mesh never
+    /// changes and the shader hides what is behind walls; with <see cref="VisionOcclusionMode.CpuRaycasts"/> the vertices
+    /// are clipped while moving, but only when obstacles are actually within reach.
     /// </summary>
     [ExecuteAlways]
     [RequireComponent(typeof(VisionField), typeof(MeshFilter), typeof(MeshRenderer))]
@@ -22,8 +35,7 @@ namespace Code.VisionCone
         [BoxGroup("Rendering")] [SerializeField] private Material _coneMaterial;
         [BoxGroup("Rendering")] [SerializeField] private int _sortOrder = 1;
 
-        [BoxGroup("Obstacles")] [Tooltip("Clip the field against obstacles on the CPU.")]
-        [BoxGroup("Obstacles")] [SerializeField] private bool _clipAgainstObstacles = true;
+        [BoxGroup("Obstacles")] [SerializeField] private VisionOcclusionMode _occlusionMode = VisionOcclusionMode.Gpu;
         [BoxGroup("Obstacles")] [SerializeField] private LayerMask _obstacleMask = ~0;
         [BoxGroup("Obstacles")] [SerializeField, Min(0f)] private float _raycastOffset = 0.5f;
         [BoxGroup("Obstacles")] [SerializeField] private bool _isShowDebug = true;
@@ -34,6 +46,7 @@ namespace Code.VisionCone
         private readonly List<int> _triangles = new();
         private readonly List<Vector3> _normals = new();
         private readonly List<Vector2> _uv = new();
+        private readonly List<Vector2> _coneIndexUv = new();
 
         private VisionField _field;
         private Mesh _mesh;
@@ -41,10 +54,31 @@ namespace Code.VisionCone
         private bool _isClipped;
         private Vector3 _lastPosition;
         private Quaternion _lastRotation;
+        private int _occlusionSlot = -1;
+        private VisionOcclusionMode _activeMode;
 
         public Mesh Mesh => _mesh;
 
         public bool IsClipped => _isClipped;
+
+        public VisionField Field => _field;
+
+        public LayerMask ObstacleMask => _obstacleMask;
+
+        public float RaycastOffset => _raycastOffset;
+
+        /// <summary>The cone's row in the GPU occlusion atlas, or -1.</summary>
+        public int OcclusionSlot => _occlusionSlot;
+
+        public VisionOcclusionMode OcclusionMode
+        {
+            get => _occlusionMode;
+            set
+            {
+                _occlusionMode = value;
+                ApplyOcclusionMode();
+            }
+        }
 
         private void OnEnable()
         {
@@ -52,7 +86,16 @@ namespace Code.VisionCone
             _meshFilter = GetComponent<MeshFilter>();
             _meshRenderer = GetComponent<MeshRenderer>();
             SetUpRenderer();
-            Rebuild();
+            EnsureMesh();
+            ApplyOcclusionMode();
+        }
+
+        private void OnDisable()
+        {
+            if (_occlusionSlot >= 0)
+                VisionOcclusion.Unregister(this);
+
+            _occlusionSlot = -1;
         }
 
         private void OnDestroy()
@@ -68,6 +111,12 @@ namespace Code.VisionCone
 
         private void Update()
         {
+            if (_activeMode != _occlusionMode)
+            {
+                ApplyOcclusionMode();
+                return;
+            }
+
             if (_field.Shape.GetGeometryHash() != _topologyHash)
             {
                 Rebuild();
@@ -78,7 +127,7 @@ namespace Code.VisionCone
                 UpdateVertices();
         }
 
-        /// <summary>Rebuilds the whole mesh for the current shape and clips it against obstacles.</summary>
+        /// <summary>Rebuilds the whole mesh for the current shape and, in CPU mode, clips it against obstacles.</summary>
         [Button(ButtonSizes.Large)]
         [GUIColor(0.2f, 0.85f, 0.2f)]
         public void Rebuild()
@@ -86,6 +135,22 @@ namespace Code.VisionCone
             EnsureMesh();
             BuildTopology();
             UpdateVertices();
+        }
+
+        private void ApplyOcclusionMode()
+        {
+            if (_occlusionMode == VisionOcclusionMode.Gpu && isActiveAndEnabled)
+            {
+                _occlusionSlot = VisionOcclusion.Register(this);
+            }
+            else if (_occlusionSlot >= 0)
+            {
+                VisionOcclusion.Unregister(this);
+                _occlusionSlot = -1;
+            }
+
+            _activeMode = _occlusionMode;
+            Rebuild();
         }
 
         private void SetUpRenderer()
@@ -149,6 +214,7 @@ namespace Code.VisionCone
             _mesh.SetVertices(_staticVertices);
             _mesh.SetNormals(_normals);
             _mesh.SetUVs(0, _uv);
+            WriteOcclusionSlot();
             _mesh.SetTriangles(_triangles, 0);
             _mesh.RecalculateBounds();
 
@@ -161,7 +227,7 @@ namespace Code.VisionCone
             _lastPosition = transform.position;
             _lastRotation = transform.rotation;
 
-            if (!_clipAgainstObstacles || !ObstaclesInReach())
+            if (_occlusionMode != VisionOcclusionMode.CpuRaycasts || !ObstaclesInReach())
             {
                 if (_isClipped)
                 {
@@ -195,6 +261,16 @@ namespace Code.VisionCone
             _mesh.SetVertices(_vertices);
             _mesh.RecalculateBounds();
             _isClipped = true;
+        }
+
+        // The shader finds its atlas row in TEXCOORD1.x; -1 disables GPU occlusion for this mesh.
+        private void WriteOcclusionSlot()
+        {
+            _coneIndexUv.Clear();
+            for (int i = 0; i < _staticVertices.Count; i++)
+                _coneIndexUv.Add(new Vector2(_occlusionSlot, 0f));
+
+            _mesh.SetUVs(1, _coneIndexUv);
         }
 
         // The rays are horizontal, so only obstacles crossing a thin slab at the field's height can clip it.

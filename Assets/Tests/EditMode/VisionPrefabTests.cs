@@ -56,7 +56,10 @@ namespace Tests.EditMode
 
             Assert.IsTrue(TestReflection.GetField<MeshFilter>(mesh, "_meshFilter") != null, "_meshFilter");
             Assert.IsTrue(TestReflection.GetField<MeshRenderer>(mesh, "_meshRenderer") != null, "_meshRenderer");
-            Assert.IsTrue(TestReflection.GetField<Material>(mesh, "_coneMaterial") != null, "_coneMaterial");
+            Material material = TestReflection.GetField<Material>(mesh, "_coneMaterial");
+            Assert.IsTrue(material != null, "_coneMaterial");
+            Assert.AreEqual("VisionField/Cone", material.shader.name, "The cone material must use the occlusion-aware shader.");
+            Assert.AreEqual(VisionOcclusionMode.Gpu, mesh.OcclusionMode, "Prefabs should use GPU occlusion.");
         }
 
         [TestCaseSource(nameof(AllVisionTypes))]

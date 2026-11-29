@@ -67,6 +67,7 @@ namespace Tests.EditMode
         public void Mesh_WithWallInFront_IsClippedBeforeTheWall(VisionType visionType)
         {
             VisionField vision = SpawnVision(visionType);
+            vision.Mesh.OcclusionMode = VisionOcclusionMode.CpuRaycasts;
             Mesh mesh = Regenerate(vision);
             (Vector3 center, List<Vector3> outline) = GetWorldOutline(vision, mesh);
 
