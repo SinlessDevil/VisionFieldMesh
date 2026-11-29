@@ -3,48 +3,17 @@ using Sirenix.OdinInspector;
 
 namespace Code.VisionCone.Detectors
 {
-    public class TargetSquareDetector : BaseTargetDetector
+    public class TargetSquareDetector : RaycastTargetDetector
     {
         [BoxGroup("Square Detector Settings")] [SerializeField] private float _width = 2f;
         [BoxGroup("Square Detector Settings")] [SerializeField] private float _height = 2f;
         [BoxGroup("Square Detector Settings")] [SerializeField] private int _segments = 64;
         [BoxGroup("Square Detector Settings")] [SerializeField, Min(0f)] private float _raycastOffset = 0.5f;
 
-        protected override Enemy FindVisibleTarget()
-        {
-            Vector3 origin = _body.position;
+        protected override int EdgePointCount => _segments;
 
-            Enemy closestEnemy = null;
-            float closestDistance = float.MaxValue;
-
-            for (int i = 0; i < _segments; i += 4)
-            {
-                float t = i / (float)_segments;
-                Vector3 edgeLocal = GetPointOnRectangleEdge(t);
-                Vector3 edgeWorld = _body.TransformPoint(edgeLocal);
-
-                Vector3 dir = (edgeWorld - origin).normalized;
-                float distance = Vector3.Distance(origin, edgeWorld);
-
-                if (Physics.Raycast(origin, dir, out RaycastHit hit, distance, _targetMask))
-                {
-                    if (hit.collider.TryGetComponent(out Enemy enemy))
-                    {
-                        if (distance < closestDistance)
-                        {
-                            if (!Physics.Raycast(origin, dir, out RaycastHit blockHit, distance, _obstacleMask) ||
-                                blockHit.transform == enemy.transform || blockHit.transform.IsChildOf(enemy.transform))
-                            {
-                                closestEnemy = enemy;
-                                closestDistance = distance;
-                            }
-                        }
-                    }
-                }
-            }
-
-            return closestEnemy;
-        }
+        protected override Vector3 GetEdgePointWorld(int index) =>
+            _body.TransformPoint(GetPointOnRectangleEdge(index / (float)_segments));
 
         private Vector3 GetPointOnRectangleEdge(float t)
         {

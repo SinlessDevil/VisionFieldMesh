@@ -3,51 +3,21 @@ using Sirenix.OdinInspector;
 
 namespace Code.VisionCone.Detectors
 {
-    public class TargetRhombusDetector : BaseTargetDetector
+    public class TargetRhombusDetector : RaycastTargetDetector
     {
         [BoxGroup("Rhombus Detector Settings")] [SerializeField] private float _sideLength = 2f;
         [BoxGroup("Rhombus Detector Settings")] [SerializeField, Range(10f, 170f)] private float _angleDegrees = 60f;
         [BoxGroup("Rhombus Detector Settings")] [SerializeField, Range(4, 256)] private int _segments = 64;
         [BoxGroup("Rhombus Detector Settings")] [SerializeField, Min(0f)] private float _raycastOffset = 0.5f;
 
-        protected override Enemy FindVisibleTarget()
-        {
-            Vector3 origin = _body.position;
+        protected override int EdgePointCount => _segments;
 
+        protected override Vector3 GetEdgePointWorld(int index)
+        {
             float angleRad = _angleDegrees * Mathf.Deg2Rad;
             float halfDiagH = Mathf.Cos(angleRad / 2f) * _sideLength;
             float halfDiagV = Mathf.Sin(angleRad / 2f) * _sideLength;
-
-            Enemy closestEnemy = null;
-            float closestDistance = float.MaxValue;
-
-            for (int i = 0; i < _segments; i += 4)
-            {
-                float t = i / (float)_segments;
-                Vector3 edgeLocal = GetPointOnRhombusEdge(t, halfDiagH, halfDiagV);
-                Vector3 edgeWorld = _body.TransformPoint(edgeLocal);
-
-                Vector3 dir = (edgeWorld - origin).normalized;
-                float distance = Vector3.Distance(origin, edgeWorld);
-
-                if (Physics.Raycast(origin, dir, out RaycastHit hit, distance, _targetMask))
-                {
-                    if (hit.collider.TryGetComponent(out Enemy enemy))
-                    {
-                        if (distance < closestDistance)
-                        {
-                            if (!Physics.Raycast(origin, dir, out RaycastHit blockHit, distance, _obstacleMask) ||
-                                blockHit.transform == enemy.transform || blockHit.transform.IsChildOf(enemy.transform))
-                            {
-                                closestEnemy = enemy;
-                                closestDistance = distance;
-                            }
-                        }
-                    }
-                }
-            }
-
-            return closestEnemy;
+            return _body.TransformPoint(GetPointOnRhombusEdge(index / (float)_segments, halfDiagH, halfDiagV));
         }
 
         private Vector3 GetPointOnRhombusEdge(float t, float halfDiagH, float halfDiagV)

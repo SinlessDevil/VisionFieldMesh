@@ -12,12 +12,18 @@ namespace Code.VisionCone.Visions
         [BoxGroup("Vision Circle Mesh Settings")] [Space(5)] [SerializeField] private bool _isShowDebug = true; 
         
         private Vector3[] _precomputedDirs;
+        private float _precomputedAngle;
+        private int _precomputedPrecision;
 
         public override string MeshName => "VisionCircleMesh";
 
+        private bool IsFullCircle => _visionAngle >= 360f;
+
         protected override void GenerateMesh()
         {
-            if (_precomputedDirs == null || _precomputedDirs.Length == 0)
+            if (_precomputedDirs == null ||
+                !Mathf.Approximately(_precomputedAngle, _visionAngle) ||
+                _precomputedPrecision != _precision)
                 RecalculateDirections();
 
             _vertices.Clear();
@@ -62,10 +68,13 @@ namespace Code.VisionCone.Visions
                 _triangles.Add(i);
             }
             
-            _triangles.Add(0);
-            _triangles.Add(1);
-            _triangles.Add(_vertices.Count - 1);
-            
+            if (IsFullCircle)
+            {
+                _triangles.Add(0);
+                _triangles.Add(1);
+                _triangles.Add(_vertices.Count - 1);
+            }
+
             Mesh mesh = _meshFilter.sharedMesh;
             if (mesh == null || mesh.name != MeshName)
             {
@@ -97,17 +106,22 @@ namespace Code.VisionCone.Visions
         
         private void RecalculateDirections()
         {
-            int minmax = Mathf.RoundToInt(_visionAngle / 2f);
-            float step = Mathf.Clamp(_visionAngle / _precision, 0.01f, minmax);
+            float angle = Mathf.Min(_visionAngle, 360f);
+            int steps = Mathf.Max(1, _precision);
+            float step = angle / steps;
+            // A full circle's last direction repeats the first one; the closing triangle joins them instead.
+            int count = IsFullCircle ? steps : steps + 1;
 
-            List<Vector3> dirs = new();
-            for (float i = -minmax; i <= minmax; i += step)
+            List<Vector3> dirs = new(count);
+            for (int i = 0; i < count; i++)
             {
-                float angle = (i + 90f) * Mathf.Deg2Rad;
-                dirs.Add(new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)));
+                float radians = (-angle / 2f + i * step + 90f) * Mathf.Deg2Rad;
+                dirs.Add(new Vector3(Mathf.Cos(radians), 0f, Mathf.Sin(radians)));
             }
 
             _precomputedDirs = dirs.ToArray();
+            _precomputedAngle = _visionAngle;
+            _precomputedPrecision = _precision;
         }
         
 #if UNITY_EDITOR

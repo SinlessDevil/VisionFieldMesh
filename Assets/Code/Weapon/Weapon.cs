@@ -20,6 +20,11 @@ namespace Code.Weapon
             _baseLocalPos = _pivot.transform.localPosition;
         }
 
+        private void OnDestroy()
+        {
+            _tween?.Kill();
+        }
+
         public GameObject Pivot => _pivot;
 
         public void PlayShootEffect()

@@ -3,7 +3,7 @@ using Sirenix.OdinInspector;
 
 namespace Code.VisionCone.Detectors
 {
-    public class TargetHalfEllipseDetector : BaseTargetDetector
+    public class TargetHalfEllipseDetector : RaycastTargetDetector
     {
         [BoxGroup("Half Ellipse Detector Settings")] [SerializeField] private float _width = 4f;
         [BoxGroup("Half Ellipse Detector Settings")] [SerializeField] private float _height = 4f;
@@ -12,45 +12,14 @@ namespace Code.VisionCone.Detectors
         [BoxGroup("Half Ellipse Detector Settings")] [SerializeField] private float _length = 2f;
         [BoxGroup("Half Ellipse Detector Settings")] [SerializeField, Min(0f)] private float _raycastOffset = 0.5f;
 
-        protected override Enemy FindVisibleTarget()
-        {
-            Vector3 origin = _body.position + _body.rotation * _centerOffset;
-            int segments = Mathf.Max(8, _precision);
+        private int Segments => Mathf.Max(8, _precision);
 
-            Enemy closestEnemy = null;
-            float closestDistance = float.MaxValue;
+        protected override Vector3 RayOrigin => _body.position + _body.rotation * _centerOffset;
 
-            for (int i = 0; i <= segments; i += 4)
-            {
-                float t = i / (float)segments;
-                Vector3 localPoint = GetPointOnEllipseEdge(t);
-                Vector3 worldPoint = _body.TransformPoint(localPoint + _centerOffset);
+        protected override int EdgePointCount => Segments + 1;
 
-                Vector3 dir = (worldPoint - origin).normalized;
-                float distance = Vector3.Distance(origin, worldPoint);
-
-                if (Physics.Raycast(origin, dir, out RaycastHit hit, distance, _targetMask))
-                {
-                    float adjustedDistance = Mathf.Max(0f, hit.distance - _raycastOffset);
-                    Vector3 adjustedPoint = origin + dir * adjustedDistance;
-
-                    if (Physics.Raycast(origin, dir, out RaycastHit blockHit, adjustedDistance, _obstacleMask))
-                        continue;
-
-                    if (hit.collider.TryGetComponent(out Enemy enemy))
-                    {
-                        float actualDistance = Vector3.Distance(origin, adjustedPoint);
-                        if (actualDistance < closestDistance)
-                        {
-                            closestEnemy = enemy;
-                            closestDistance = actualDistance;
-                        }
-                    }
-                }
-            }
-
-            return closestEnemy;
-        }
+        protected override Vector3 GetEdgePointWorld(int index) =>
+            _body.TransformPoint(GetPointOnEllipseEdge(index / (float)Segments));
 
 #if UNITY_EDITOR
         private void OnDrawGizmosSelected()
@@ -67,7 +36,7 @@ namespace Code.VisionCone.Detectors
             {
                 float t = i / (float)segments;
                 Vector3 local = GetPointOnEllipseEdge(t);
-                Vector3 world = _body.TransformPoint(local + _centerOffset);
+                Vector3 world = _body.TransformPoint(local);
 
                 if (i > 0)
                     Gizmos.DrawLine(prevPoint, world);
@@ -79,7 +48,7 @@ namespace Code.VisionCone.Detectors
             {
                 float t = i / (float)segments;
                 Vector3 local = GetPointOnEllipseEdge(t);
-                Vector3 world = _body.TransformPoint(local + _centerOffset);
+                Vector3 world = _body.TransformPoint(local);
 
                 Vector3 dir = (world - origin).normalized;
                 float distance = Vector3.Distance(origin, world);

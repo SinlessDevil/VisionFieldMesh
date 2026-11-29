@@ -1,6 +1,5 @@
 using System;
 using System.Threading;
-using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 
@@ -8,19 +7,28 @@ namespace Code.Weapon
 {
     public class WeaponAI : MonoBehaviour
     {
-        [SerializeField] private Weapon _weapon;
-
-        private Enemy _currentTarget;
-        private CancellationTokenSource _cancellationToken;
-
         private static readonly Vector3 WeaponIdleRotation = new(-90f, 3f, 0f);
         private static readonly Vector3 WeaponAimRotation = new(0, 0f, 0f);
 
+        [SerializeField] private Weapon _weapon;
+
+        private Enemy _currentTarget;
+        private CancellationToken _lifetimeToken;
+        private CancellationTokenSource _stateCancellation;
+
         private void Awake()
         {
-            IdleState().Forget();
+            _lifetimeToken = this.GetCancellationTokenOnDestroy();
+            IdleState(RestartState()).Forget();
         }
-        
+
+        private void OnDestroy()
+        {
+            _stateCancellation?.Cancel();
+            _stateCancellation?.Dispose();
+            _stateCancellation = null;
+        }
+
         public void StartFiring(Enemy enemy)
         {
             if (_currentTarget == enemy)
@@ -28,11 +36,8 @@ namespace Code.Weapon
 
             _currentTarget = enemy;
             _currentTarget.SetAnimationDetected();
-            
-            _cancellationToken?.Cancel();
-            _cancellationToken = new CancellationTokenSource();
 
-            HandleFireSequenceAsync(_cancellationToken.Token).Forget();
+            HandleFireSequenceAsync(RestartState()).Forget();
         }
 
         public void StopFiring(Enemy enemy)
@@ -40,10 +45,9 @@ namespace Code.Weapon
             if (_currentTarget != enemy)
                 return;
 
-            _cancellationToken?.Cancel();
             _currentTarget = null;
-            
-            IdleState().Forget();
+
+            IdleState(RestartState()).Forget();
         }
 
         public void StopFiring()
@@ -54,13 +58,22 @@ namespace Code.Weapon
             StopFiring(_currentTarget);
         }
 
+        /// <summary>Cancels whatever the weapon is doing and returns a token for the next state.</summary>
+        private CancellationToken RestartState()
+        {
+            _stateCancellation?.Cancel();
+            _stateCancellation?.Dispose();
+            _stateCancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeToken);
+            return _stateCancellation.Token;
+        }
+
         private async UniTaskVoid HandleFireSequenceAsync(CancellationToken token)
         {
             try
             {
                 await ReadyFollowToTargetState(token);
                 await ShootTargetState(token);
-                await IdleState();
+                await IdleState(token);
             }
             catch (OperationCanceledException)
             {
@@ -68,10 +81,10 @@ namespace Code.Weapon
             }
         }
 
-        private async UniTask IdleState()
+        private async UniTask IdleState(CancellationToken token)
         {
             Quaternion targetRot = Quaternion.Euler(WeaponIdleRotation);
-            await RotateTo(_weapon.Pivot.transform, targetRot, 0.15f);
+            await RotateTo(_weapon.Pivot.transform, targetRot, 0.15f, token);
             _weapon.Play();
         }
 
@@ -83,12 +96,12 @@ namespace Code.Weapon
             await FollowToTarget(token);
         }
 
-        private async Task FollowToTarget(CancellationToken token)
+        private async UniTask FollowToTarget(CancellationToken token)
         {
             float followTime = 0.5f;
             float elapsed = 0f;
 
-            while (_currentTarget != null && !token.IsCancellationRequested && elapsed < followTime)
+            while (_currentTarget != null && elapsed < followTime)
             {
                 Vector3 toTarget = _currentTarget.transform.position - _weapon.Pivot.transform.position;
                 toTarget.y = 0f;
@@ -118,7 +131,7 @@ namespace Code.Weapon
             await UniTask.Delay(250, cancellationToken: token);
         }
 
-        private async UniTask RotateTo(Transform target, Quaternion to, float duration, CancellationToken token = default)
+        private async UniTask RotateTo(Transform target, Quaternion to, float duration, CancellationToken token)
         {
             Quaternion from = target.rotation;
             float time = 0f;

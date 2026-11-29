@@ -3,7 +3,7 @@ using Sirenix.OdinInspector;
 
 namespace Code.VisionCone.Detectors
 {
-    public class TargetOffsetTriangleDetector : BaseTargetDetector
+    public class TargetOffsetTriangleDetector : RaycastTargetDetector
     {
         [BoxGroup("Offset Triangle Detector Settings")] [SerializeField] private float _width = 4f;
         [BoxGroup("Offset Triangle Detector Settings")] [SerializeField] private float _height = 4f;
@@ -11,40 +11,14 @@ namespace Code.VisionCone.Detectors
         [BoxGroup("Offset Triangle Detector Settings")] [SerializeField] private Vector3 _centerOffset = new(0f, 0f, -2f);
         [BoxGroup("Offset Triangle Detector Settings")] [SerializeField] private float _raycastOffset = 0.5f;
 
-        protected override Enemy FindVisibleTarget()
+        protected override Vector3 RayOrigin => _body.position + _body.rotation * _centerOffset;
+
+        protected override int EdgePointCount => _segments + 1;
+
+        protected override Vector3 GetEdgePointWorld(int index)
         {
-            Vector3 origin = _body.position + _body.rotation * _centerOffset;
-            Enemy closestEnemy = null;
-            float closestDistance = float.MaxValue;
-
-            for (int i = 0; i <= _segments; i += 4)
-            {
-                float t = i / (float)_segments;
-                float localX = Mathf.Lerp(-_width / 2f, _width / 2f, t);
-                Vector3 localPoint = new Vector3(localX, 0f, _height);
-                Vector3 pointWorld = _body.TransformPoint(localPoint + _centerOffset);
-
-                Vector3 direction = (pointWorld - origin).normalized;
-                float distance = Vector3.Distance(origin, pointWorld);
-
-                if (Physics.Raycast(origin, direction, out RaycastHit hit, distance, _targetMask))
-                {
-                    if (hit.collider.TryGetComponent(out Enemy enemy))
-                    {
-                        if (distance < closestDistance)
-                        {
-                            if (!Physics.Raycast(origin, direction, out RaycastHit blockHit, distance, _obstacleMask) ||
-                                blockHit.transform == enemy.transform || blockHit.transform.IsChildOf(enemy.transform))
-                            {
-                                closestEnemy = enemy;
-                                closestDistance = distance;
-                            }
-                        }
-                    }
-                }
-            }
-
-            return closestEnemy;
+            float localX = Mathf.Lerp(-_width / 2f, _width / 2f, index / (float)_segments);
+            return _body.TransformPoint(new Vector3(localX, 0f, _height));
         }
 
 #if UNITY_EDITOR
@@ -60,7 +34,7 @@ namespace Code.VisionCone.Detectors
                 float t = i / (float)_segments;
                 float localX = Mathf.Lerp(-_width / 2f, _width / 2f, t);
                 Vector3 localPoint = new Vector3(localX, 0f, _height);
-                Vector3 pointWorld = _body.TransformPoint(localPoint + _centerOffset);
+                Vector3 pointWorld = _body.TransformPoint(localPoint);
 
                 Vector3 dir = (pointWorld - origin).normalized;
                 float distance = Vector3.Distance(origin, pointWorld);

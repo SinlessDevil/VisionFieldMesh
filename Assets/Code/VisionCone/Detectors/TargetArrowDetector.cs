@@ -3,48 +3,20 @@ using UnityEngine;
 
 namespace Code.VisionCone.Detectors
 {
-    public class TargetArrowDetector : BaseTargetDetector
+    public class TargetArrowDetector : RaycastTargetDetector
     {
         [BoxGroup("Arrow Detector Settings")] [SerializeField] private float _width = 2f;
         [BoxGroup("Arrow Detector Settings")] [SerializeField] private float _height = 2f;
         [BoxGroup("Arrow Detector Settings")] [SerializeField, Range(-45, 45)] private float _tiltAngle = 0f;
 
-        protected override Enemy FindVisibleTarget()
+        private int Segments => Mathf.Max(8, _precision);
+
+        protected override int EdgePointCount => Segments + 1;
+
+        protected override Vector3 GetEdgePointWorld(int index)
         {
-            Vector3 origin = _body.position;
-            Quaternion tilt = Quaternion.Euler(0, _tiltAngle, 0);
-
-            int segments = Mathf.Max(8, _precision);
-            Enemy closestEnemy = null;
-            float closestDistance = float.MaxValue;
-
-            for (int i = 0; i <= segments; i += 4)
-            {
-                float t = i / (float)segments;
-                Vector3 pointLocal = GetPointOnRhombusEdge(t);
-                Vector3 pointWorld = _body.TransformPoint(tilt * pointLocal);
-
-                Vector3 direction = (pointWorld - origin).normalized;
-                float distance = Vector3.Distance(origin, pointWorld);
-
-                if (Physics.Raycast(origin, direction, out RaycastHit hit, distance, _targetMask))
-                {
-                    if (hit.collider.TryGetComponent(out Enemy enemy))
-                    {
-                        if (distance < closestDistance)
-                        {
-                            if (!Physics.Raycast(origin, direction, out RaycastHit blockHit, distance, _obstacleMask) ||
-                                blockHit.transform == enemy.transform || blockHit.transform.IsChildOf(enemy.transform))
-                            {
-                                closestEnemy = enemy;
-                                closestDistance = distance;
-                            }
-                        }
-                    }
-                }
-            }
-
-            return closestEnemy;
+            Quaternion tilt = Quaternion.Euler(0f, _tiltAngle, 0f);
+            return _body.TransformPoint(tilt * GetPointOnRhombusEdge(index / (float)Segments));
         }
 
 #if UNITY_EDITOR

@@ -36,11 +36,12 @@ namespace Code.VisionCone.Visions
 
             float halfWidth = _width / 2f;
             float halfHeight = _height / 2f;
-            
+            Quaternion tilt = Quaternion.Euler(0f, _tiltAngle, 0f);
+
             for (int i = 0; i < _segments; i++)
             {
                 float t = i / (float)_segments;
-                Vector3 edgeLocal = GetPointOnRhombusEdge(t, halfWidth, halfHeight);
+                Vector3 edgeLocal = tilt * GetPointOnRhombusEdge(t, halfWidth, halfHeight);
                 Vector3 edgeWorld = transform.TransformPoint(edgeLocal);
 
                 Vector3 dir = (edgeWorld - origin).normalized;
@@ -48,7 +49,7 @@ namespace Code.VisionCone.Visions
 
                 if (Physics.Raycast(origin, dir, out RaycastHit hit, dist, _obstacleMask))
                 {
-                    edgeWorld = hit.point - dir * _raycastOffset;
+                    edgeWorld = origin + dir * Mathf.Max(0f, hit.distance - _raycastOffset);
                 }
 
                 Vector3 localPoint = inverse * (edgeWorld - origin);
