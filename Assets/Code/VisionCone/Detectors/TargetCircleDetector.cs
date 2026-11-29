@@ -1,51 +1,25 @@
+using Code.VisionCone.Shapes;
 using Sirenix.OdinInspector;
 using UnityEngine;
 
 namespace Code.VisionCone.Detectors
 {
-    public class TargetCircleDetector : BaseTargetDetector
+    public class TargetCircleDetector : ShapeTargetDetector
     {
         [BoxGroup("Target Circle Detector Settings")] [SerializeField] private float _range = 6f;
         [BoxGroup("Target Circle Detector Settings")] [SerializeField] private float _viewAngle = 360f;
         [BoxGroup("Target Circle Detector Settings")] [SerializeField] private float _heightAbove = 1f;
         [BoxGroup("Target Circle Detector Settings")] [SerializeField] private float _heightBelow = 1f;
 
-        protected override Enemy FindVisibleTarget()
+        protected override float ReachRadius => _range;
+
+        protected override bool ContainsLocal(Vector2 localPoint) =>
+            VisionShapeMath.InSector(localPoint, _range, _viewAngle);
+
+        protected override bool PassesFilters(Enemy enemy)
         {
-            Collider[] colliders = Physics.OverlapSphere(transform.position, _range, _targetMask);
-            Enemy closestEnemy = null;
-            float closestDistance = float.MaxValue;
-
-            foreach (Collider col in colliders)
-            {
-                if (!col.TryGetComponent(out Enemy enemy))
-                    continue;
-
-                Vector3 dir = enemy.transform.position - _body.position;
-
-                Vector3 flatDir = new Vector3(dir.x, 0f, dir.z);
-                float angle = Vector3.Angle(_body.forward, flatDir);
-                float distance = flatDir.magnitude;
-
-                float height = enemy.transform.position.y - _body.position.y;
-                if (angle > _viewAngle / 2f || distance > _range || height > _heightAbove || height < -_heightBelow)
-                    continue;
-
-                if (distance >= closestDistance)
-                    continue;
-
-                Vector3 rayDir = flatDir.normalized;
-                if (Physics.Raycast(_body.position, rayDir, out RaycastHit hit, distance, _obstacleMask))
-                {
-                    if (hit.transform != enemy.transform && !hit.transform.IsChildOf(enemy.transform))
-                        continue;
-                }
-
-                closestEnemy = enemy;
-                closestDistance = distance;
-            }
-
-            return closestEnemy;
+            float height = enemy.transform.position.y - _body.position.y;
+            return height <= _heightAbove && height >= -_heightBelow;
         }
 
 #if UNITY_EDITOR

@@ -1,9 +1,12 @@
+using System;
+using System.Collections.Generic;
+using Code.VisionCone.Shapes;
 using UnityEngine;
 using Sirenix.OdinInspector;
 
 namespace Code.VisionCone.Detectors
 {
-    public class TargetHalfEllipseDetector : RaycastTargetDetector
+    public class TargetHalfEllipseDetector : ShapeTargetDetector
     {
         [BoxGroup("Half Ellipse Detector Settings")] [SerializeField] private float _width = 4f;
         [BoxGroup("Half Ellipse Detector Settings")] [SerializeField] private float _height = 4f;
@@ -12,14 +15,50 @@ namespace Code.VisionCone.Detectors
         [BoxGroup("Half Ellipse Detector Settings")] [SerializeField] private float _length = 2f;
         [BoxGroup("Half Ellipse Detector Settings")] [SerializeField, Min(0f)] private float _raycastOffset = 0.5f;
 
+        private readonly List<Vector2> _outline = new();
+        private int _outlineHash;
+        private float _reachRadius;
+
         private int Segments => Mathf.Max(8, _precision);
 
         protected override Vector3 RayOrigin => _body.position + _body.rotation * _centerOffset;
 
-        protected override int EdgePointCount => Segments + 1;
+        protected override float ReachRadius
+        {
+            get
+            {
+                RebuildOutlineIfChanged();
+                return _reachRadius;
+            }
+        }
 
-        protected override Vector3 GetEdgePointWorld(int index) =>
-            _body.TransformPoint(GetPointOnEllipseEdge(index / (float)Segments));
+        protected override bool ContainsLocal(Vector2 localPoint)
+        {
+            RebuildOutlineIfChanged();
+            return VisionShapeMath.InPolygon(localPoint, _outline);
+        }
+
+        // The fan from the centre offset to the curved edge, cached as a polygon until a parameter changes.
+        private void RebuildOutlineIfChanged()
+        {
+            int hash = HashCode.Combine(_width, _height, _preLength, _length, _centerOffset, Segments);
+            if (hash == _outlineHash && _outline.Count > 0)
+                return;
+
+            _outlineHash = hash;
+            _outline.Clear();
+
+            Vector2 center = new(_centerOffset.x, _centerOffset.z);
+            _outline.Add(center);
+            _reachRadius = center.magnitude;
+
+            for (int i = 0; i <= Segments; i++)
+            {
+                Vector2 edge = VisionShapeMath.HalfEllipseEdge(i / (float)Segments, _width, _height, _preLength, _length);
+                _outline.Add(edge);
+                _reachRadius = Mathf.Max(_reachRadius, edge.magnitude);
+            }
+        }
 
 #if UNITY_EDITOR
         private void OnDrawGizmosSelected()

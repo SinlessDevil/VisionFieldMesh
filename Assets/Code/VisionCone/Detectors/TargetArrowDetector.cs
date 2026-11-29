@@ -1,23 +1,24 @@
+using Code.VisionCone.Shapes;
 using Sirenix.OdinInspector;
 using UnityEngine;
 
 namespace Code.VisionCone.Detectors
 {
-    public class TargetArrowDetector : RaycastTargetDetector
+    public class TargetArrowDetector : ShapeTargetDetector
     {
         [BoxGroup("Arrow Detector Settings")] [SerializeField] private float _width = 2f;
         [BoxGroup("Arrow Detector Settings")] [SerializeField] private float _height = 2f;
         [BoxGroup("Arrow Detector Settings")] [SerializeField, Range(-45, 45)] private float _tiltAngle = 0f;
 
-        private int Segments => Mathf.Max(8, _precision);
+        protected override float ReachRadius => Mathf.Max(_width, _height) * 0.5f;
 
-        protected override int EdgePointCount => Segments + 1;
-
-        protected override Vector3 GetEdgePointWorld(int index)
-        {
-            Quaternion tilt = Quaternion.Euler(0f, _tiltAngle, 0f);
-            return _body.TransformPoint(tilt * GetPointOnRhombusEdge(index / (float)Segments));
-        }
+        // The arrow is a triangle: base from -width/2 to +width/2 through the body, apex at height/2, rotated by the tilt.
+        protected override bool ContainsLocal(Vector2 localPoint) =>
+            VisionShapeMath.InTriangle(
+                VisionShapeMath.RotateY(localPoint, -_tiltAngle),
+                new Vector2(-_width * 0.5f, 0f),
+                new Vector2(_width * 0.5f, 0f),
+                new Vector2(0f, _height * 0.5f));
 
 #if UNITY_EDITOR
         private void OnDrawGizmosSelected()

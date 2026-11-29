@@ -1,9 +1,10 @@
+using Code.VisionCone.Shapes;
 using UnityEngine;
 using Sirenix.OdinInspector;
 
 namespace Code.VisionCone.Detectors
 {
-    public class TargetOffsetTriangleDetector : RaycastTargetDetector
+    public class TargetOffsetTriangleDetector : ShapeTargetDetector
     {
         [BoxGroup("Offset Triangle Detector Settings")] [SerializeField] private float _width = 4f;
         [BoxGroup("Offset Triangle Detector Settings")] [SerializeField] private float _height = 4f;
@@ -13,13 +14,18 @@ namespace Code.VisionCone.Detectors
 
         protected override Vector3 RayOrigin => _body.position + _body.rotation * _centerOffset;
 
-        protected override int EdgePointCount => _segments + 1;
+        private Vector2 Apex => new(_centerOffset.x, _centerOffset.z);
 
-        protected override Vector3 GetEdgePointWorld(int index)
-        {
-            float localX = Mathf.Lerp(-_width / 2f, _width / 2f, index / (float)_segments);
-            return _body.TransformPoint(new Vector3(localX, 0f, _height));
-        }
+        protected override float ReachRadius =>
+            Mathf.Max(Apex.magnitude, new Vector2(_width * 0.5f, _height).magnitude);
+
+        // The fan from the centre offset to the far edge at z = height is a triangle.
+        protected override bool ContainsLocal(Vector2 localPoint) =>
+            VisionShapeMath.InTriangle(
+                localPoint,
+                Apex,
+                new Vector2(-_width * 0.5f, _height),
+                new Vector2(_width * 0.5f, _height));
 
 #if UNITY_EDITOR
         private void OnDrawGizmosSelected()

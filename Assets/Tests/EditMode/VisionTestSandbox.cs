@@ -51,6 +51,9 @@ namespace Tests.EditMode
 
             BaseVisionMesh mesh = instance.GetComponent<BaseVisionMesh>();
             Track(mesh.GetComponent<MeshFilter>().sharedMesh);
+
+            // Tests drive Update() directly, so check on every call instead of on the runtime interval.
+            TestReflection.SetField(instance.GetComponent<BaseTargetDetector>(), "_detectionInterval", 0f);
             return mesh;
         }
 

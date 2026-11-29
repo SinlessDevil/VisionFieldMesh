@@ -1,23 +1,24 @@
+using Code.VisionCone.Shapes;
 using UnityEngine;
 using Sirenix.OdinInspector;
 
 namespace Code.VisionCone.Detectors
 {
-    public class TargetRhombusDetector : RaycastTargetDetector
+    public class TargetRhombusDetector : ShapeTargetDetector
     {
         [BoxGroup("Rhombus Detector Settings")] [SerializeField] private float _sideLength = 2f;
         [BoxGroup("Rhombus Detector Settings")] [SerializeField, Range(10f, 170f)] private float _angleDegrees = 60f;
         [BoxGroup("Rhombus Detector Settings")] [SerializeField, Range(4, 256)] private int _segments = 64;
         [BoxGroup("Rhombus Detector Settings")] [SerializeField, Min(0f)] private float _raycastOffset = 0.5f;
 
-        protected override int EdgePointCount => _segments;
+        private Vector2 HalfDiagonals => VisionShapeMath.RhombusHalfDiagonals(_sideLength, _angleDegrees);
 
-        protected override Vector3 GetEdgePointWorld(int index)
+        protected override float ReachRadius => Mathf.Max(HalfDiagonals.x, HalfDiagonals.y);
+
+        protected override bool ContainsLocal(Vector2 localPoint)
         {
-            float angleRad = _angleDegrees * Mathf.Deg2Rad;
-            float halfDiagH = Mathf.Cos(angleRad / 2f) * _sideLength;
-            float halfDiagV = Mathf.Sin(angleRad / 2f) * _sideLength;
-            return _body.TransformPoint(GetPointOnRhombusEdge(index / (float)_segments, halfDiagH, halfDiagV));
+            Vector2 halfDiagonals = HalfDiagonals;
+            return VisionShapeMath.InRhombus(localPoint, halfDiagonals.x, halfDiagonals.y);
         }
 
         private Vector3 GetPointOnRhombusEdge(float t, float halfDiagH, float halfDiagV)

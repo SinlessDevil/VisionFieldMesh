@@ -1,19 +1,20 @@
+using Code.VisionCone.Shapes;
 using UnityEngine;
 using Sirenix.OdinInspector;
 
 namespace Code.VisionCone.Detectors
 {
-    public class TargetSquareDetector : RaycastTargetDetector
+    public class TargetSquareDetector : ShapeTargetDetector
     {
         [BoxGroup("Square Detector Settings")] [SerializeField] private float _width = 2f;
         [BoxGroup("Square Detector Settings")] [SerializeField] private float _height = 2f;
         [BoxGroup("Square Detector Settings")] [SerializeField] private int _segments = 64;
         [BoxGroup("Square Detector Settings")] [SerializeField, Min(0f)] private float _raycastOffset = 0.5f;
 
-        protected override int EdgePointCount => _segments;
+        protected override float ReachRadius => new Vector2(_width, _height).magnitude * 0.5f;
 
-        protected override Vector3 GetEdgePointWorld(int index) =>
-            _body.TransformPoint(GetPointOnRectangleEdge(index / (float)_segments));
+        protected override bool ContainsLocal(Vector2 localPoint) =>
+            VisionShapeMath.InRectangle(localPoint, _width, _height);
 
         private Vector3 GetPointOnRectangleEdge(float t)
         {

@@ -67,7 +67,7 @@ flowchart LR
 
 - **`BaseVisionMesh`** owns the `MeshFilter` and `MeshRenderer`. Each subclass builds its outline from `_precision` / `_segments` directions, raycasts each one against `_obstacleMask`, and writes the vertices, triangles, normals and UVs into a dynamic mesh. Shadows, light probes and occlusion are turned off on the renderer.
 - **`BaseTargetDetector`** calls `FindVisibleTarget()` in every `Update()`, compares the result with the previous frame and raises `OnTargetLost` and `OnTargetDetected`.
-- **`RaycastTargetDetector`** (Arrow, Half Ellipse, Offset Triangle, Square, Rhombus) casts a ray from the shape centre to every outline point — the same fan the mesh is built from — and returns the **nearest** enemy that no obstacle hides. **`TargetCircleDetector`** uses `OverlapSphere` with angle, height and line-of-sight checks.
+- **`ShapeTargetDetector`** (all six shapes) detects **analytically**, 10 times a second by default: one overlap query finds candidates, the shape's formula (`VisionShapeMath`) checks whether each is inside, and only those get up to three line-of-sight rays. It returns the **nearest** visible enemy. 50 observers watching 50 enemies cost about 0.3 ms per detection pass in the Editor.
 
 > The mesh and the detector have separate shape parameters (width, height, angle, and so on). Keep them identical when you tune a prefab — a test checks this.
 
@@ -98,7 +98,7 @@ Ready-made prefabs for all six shapes are in `Assets/Resources/VisionCone/`.
 ## 📐 Shape Parameters
 
 Shared mesh settings (`BaseVisionMesh`): `Obstacle Mask`, `Cone Material`, `Sort Order`, `Precision`.
-Shared detector settings (`BaseTargetDetector`): `Target Mask`, `Obstacle Mask`, `Body`, `Is Show Debug`, `Precision`.
+Shared detector settings (`BaseTargetDetector`): `Target Mask`, `Obstacle Mask`, `Body`, `Detection Interval` (seconds between checks, default 0.1), `Is Show Debug`, `Precision`.
 
 | Shape | Main parameters |
 |---|---|
@@ -175,7 +175,8 @@ Assets/
 │   ├── Utilities/Extensions/     # extension methods
 │   ├── VisionCone/               # ⭐ the vision system
 │   │   ├── Visions/              # BaseVisionMesh + 6 shapes
-│   │   ├── Detectors/            # BaseTargetDetector, RaycastTargetDetector + 6 shapes
+│   │   ├── Detectors/            # BaseTargetDetector, ShapeTargetDetector + 6 shapes
+│   │   ├── Shapes/               # VisionShapeMath: point-in-shape formulas
 │   │   ├── Factory/              # VisionConeFactory, VisionType
 │   │   ├── Provider/             # placeholder
 │   │   └── VisionAI.cs           # detector → weapon bridge
@@ -195,7 +196,7 @@ Assets/
 ### Adding a new vision shape
 
 1. Create `VisionMyShapeMesh : BaseVisionMesh` and implement `GenerateMesh()`. Override `ParamsChanged()` / `CacheParams()` for your parameters.
-2. Create `TargetMyShapeDetector : RaycastTargetDetector` and implement `RayOrigin`, `EdgePointCount` and `GetEdgePointWorld(i)` with the same outline formula as the mesh.
+2. Create `TargetMyShapeDetector : ShapeTargetDetector` and implement `ReachRadius` and `ContainsLocal(point)` with a formula that matches the mesh outline (add it to `VisionShapeMath`).
 3. In the Editor, create a prefab with both components in `Assets/Resources/VisionCone/`.
 4. Add a value to the end of `VisionType` whose name equals the prefab name. It appears in the HUD dropdown automatically.
 5. Register the shape in `VisionPrefabTests` and `VisionMeshGeometryTests`, then run the tests.
@@ -211,11 +212,11 @@ Assets/
 
 ## 🧪 Tests
 
-135 automated tests live in `Assets/Tests`:
+167 automated tests live in `Assets/Tests`:
 
 | Suite | Count | What it checks |
 |---|---|---|
-| EditMode (`Tests.EditMode`) | 115 | Prefab wiring and layer masks, mesh/detector parameter parity, mesh geometry (valid upward triangles, full shape, wall clipping, sector area), detector vs. drawn field (inside seen, outside ignored, walls block, nearest wins, events), Resources and scene integrity, Zenject bindings, HUD input parsing, save/load |
+| EditMode (`Tests.EditMode`) | 147 | Prefab wiring and layer masks, mesh/detector parameter parity, mesh geometry (valid upward triangles, full shape, wall clipping, sector area), detector vs. drawn field (inside seen, outside ignored, walls block, nearest wins, events), shape math, a 50-observer load test, Resources and scene integrity, Zenject bindings, HUD input parsing, save/load |
 | PlayMode (`Tests.PlayMode`) | 20 | Boot → Game, `PlayLevel` for every shape, level restart, the full demo path for every shape, `PlayerMover`, reloading Game while the weapon aims |
 
 Run them from *Window → General → Test Runner*, or from a terminal while the Editor is open:
