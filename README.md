@@ -37,16 +37,32 @@ https://github.com/user-attachments/assets/8ce44c5d-a9ee-48d7-9dfa-58d729b61d30
 
 ## ⚙️ Features
 
-- 🧩 **One shape, drawn and detected the same way**: six shapes, each described once and shared by the mesh and the detector.
-- ⚡ **Cheap detection**: shape formula plus a few line-of-sight rays, 10 times a second.
-- 🧱 **GPU occlusion**: the field is hidden behind walls per pixel by a shader; the mesh never changes, and 50 cones cost about 0.9 ms CPU and 0.16 ms GPU per frame in the Editor.
-- 🌊 **Shader effects**: soft edges at walls, an outline glow and waves travelling outwards from the observer.
-- 🌗 **`RaycastOffset`** keeps the field's edge slightly in front of walls.
-- 🎯 **Target detection** with shape tests, height limits, and line-of-sight raycasts.
-- 📣 **Events**: `OnTargetDetected` and `OnTargetLost` fire only when the visible target changes.
-- 🧪 **Debug gizmos**: the shape outline in yellow, free rays in green, clipped rays in red, and the current target in cyan.
-- 🛠️ **Editor-time preview**: the `[ExecuteAlways]` mesh updates as you edit the shape; a **Rebuild** button forces it.
-- ♻️ **Extensible**: a new shape is one `VisionShape` class and a prefab.
+- **One shape, drawn and detected the same way**: six shapes, each described once and shared by the mesh and the detector.
+- **Cheap detection**: shape formula plus a few line-of-sight rays, 10 times a second.
+- **GPU occlusion**: the field is hidden behind walls per pixel by a shader; the mesh never changes, and 50 cones cost about 0.9 ms CPU and 0.16 ms GPU per frame in the Editor.
+- **Shader effects**: soft edges at walls, an outline glow and waves travelling outwards from the observer.
+- **`RaycastOffset`** keeps the field's edge slightly in front of walls.
+- **Target detection** with shape tests, height limits, and line-of-sight raycasts.
+- **Events**: `OnTargetDetected` and `OnTargetLost` fire only when the visible target changes.
+- **Debug gizmos**: the shape outline in yellow, free rays in green, clipped rays in red, and the current target in cyan.
+- **Editor-time preview**: the `[ExecuteAlways]` mesh updates as you edit the shape; a **Rebuild** button forces it.
+- **Extensible**: a new shape is one `VisionShape` class and a prefab.
+
+## 🔄 What's New
+
+Compared with the first version of the project:
+
+| Area | Before | Now |
+|---|---|---|
+| Engine | Unity 2022.3 | Unity **6000.5.3f1**, URP 17.5 |
+| Shapes | A mesh class and a detector class per shape, each with its own math | One `VisionShape` per prefab, shared by the mesh, the detector and the GPU pass |
+| Walls | Mesh vertices clipped by raycasts every frame | Static mesh; walls hidden per pixel on the GPU (raycast clipping kept as a fallback) |
+| Detection | Separate per-shape checks | Shape formula + up to 3 line-of-sight rays, 10 times a second, nearest target wins |
+| Look | Toony Colors material | `VisionField/Cone` shader: soft wall edges, outline glow, waves |
+| Tests | None | 225 EditMode and PlayMode tests, including GPU-vs-physics and rendered-pixel checks |
+| Tooling | — | AI Unity Pipeline rules and skills, Unity CLI and MCP |
+
+Bugs fixed along the way: level restart and path handling, HUD speed parsing (`1.5` and `1,5`), weapon states that kept running after the target was lost or the object was destroyed, shapes cut short at their corners and arc tops, and Unity 6.5 console errors in third-party plugins.
 
 ## 🔍 How It Works
 
@@ -75,6 +91,16 @@ flowchart LR
 - **`VisionField`** holds the shape (`VisionShape`: circle/sector, rectangle, rhombus, arrow, offset triangle, half ellipse). The shape knows its outline, its reach and a `Contains(point)` formula, and tests check that the formula and the drawn outline agree.
 - **`VisionFieldMesh`** draws a static triangle fan from the shape's centre to its outline with the `VisionField/Cone` shader. In `Gpu` mode (default) walls are handled per pixel; `CpuRaycasts` is a fallback that clips the vertices with raycasts.
 - **`VisionOcclusion`** does the GPU work once per frame for up to 64 cones: it draws where obstacle colliders cross the plane at eye height into a top-down mask, then measures, for every cone and 512 directions, the distance to the first wall. The cone shader reads that distance and fades out everything behind it. Low boxes below eye height and roofs above it don't block, exactly like a horizontal raycast.
+
+```mermaid
+flowchart LR
+    Colliders[("Obstacle colliders<br/>around the cones")]
+    Slice["1. Slice pass<br/>wall cross-section at eye height<br/>→ 1024² top-down mask"]
+    Polar["2. Polar pass<br/>distance to the first wall<br/>→ 512 angles × 64 cones atlas"]
+    Cone["3. Cone shader<br/>hides pixels behind walls,<br/>edge glow and waves"]
+    Colliders --> Slice --> Polar --> Cone
+```
+
 - **`VisionFieldDetector`** detects **analytically**, 10 times a second by default: one overlap query finds candidates, the shape's formula checks whether each is inside, and only those get up to three line-of-sight rays. It returns the **nearest** visible enemy. 50 observers watching 50 enemies cost about 0.3 ms per detection pass in the Editor.
 
 ## 🚀 Quick Start (demo)
@@ -93,8 +119,8 @@ flowchart LR
 5. Subscribe to the detector events:
 
 ```csharp
-_detector.OnTargetDetected += enemy => Debug.Log($"🎯 Seen: {enemy.name}");
-_detector.OnTargetLost += enemy => Debug.Log($"👀 Lost: {enemy.name}");
+_detector.OnTargetDetected += enemy => Debug.Log($"Seen: {enemy.name}");
+_detector.OnTargetLost += enemy => Debug.Log($"Lost: {enemy.name}");
 ```
 
 Targets are found by component: a collider on the target layer must have an `Enemy` component (`Code.Enemy`). Keep the owner's own colliders off the obstacle layers — the demo player uses a separate `Player` layer so its field never clips against itself.
@@ -181,7 +207,7 @@ Assets/
 │   ├── Players/                  # Player, PlayerMover, PlayerFactory, PlayerProvider
 │   ├── UI/                       # GameHud, LevelView, LevelPresenter
 │   ├── Utilities/Extensions/     # extension methods
-│   ├── VisionCone/               # ⭐ the vision system
+│   ├── VisionCone/               # the vision system
 │   │   ├── VisionField.cs        # holds the shape
 │   │   ├── VisionFieldMesh.cs    # draws it
 │   │   ├── VisionFieldDetector.cs # detects inside it
