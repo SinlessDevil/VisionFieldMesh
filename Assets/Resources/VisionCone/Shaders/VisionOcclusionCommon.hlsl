@@ -4,6 +4,9 @@
 // Must match VisionOcclusion.MaxCones in C#.
 #define VISION_MAX_CONES 64
 
+// An atlas distance this close to the reach means "nothing blocks this direction" (covers RHalf rounding).
+#define VISION_UNBLOCKED_TOLERANCE 0.05
+
 // xyz = fan centre in world space, w = reach in metres (0 = unused slot).
 float4 _VisionConeOrigins[VISION_MAX_CONES];
 // x = raycast offset (how far the edge stays back from an obstacle).

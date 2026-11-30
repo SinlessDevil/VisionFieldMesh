@@ -91,7 +91,12 @@ Shader "VisionField/Cone"
                 if (coneIndex >= 0 && coneIndex < VISION_MAX_CONES && _VisionConeOrigins[coneIndex].w > 0.0)
                 {
                     float occlusion = VisionOcclusionDistance(coneIndex, input.positionWS.xz, distanceToCenter);
-                    float limit = occlusion - _VisionConeData[coneIndex].x;
+                    // The atlas stores the cone's reach where nothing blocks: keep the whole shape there.
+                    // The raycast offset only pulls the edge back from an actual wall.
+                    float reach = _VisionConeOrigins[coneIndex].w;
+                    float limit = occlusion >= reach - VISION_UNBLOCKED_TOLERANCE
+                        ? reach + _SoftEdge + 1.0
+                        : occlusion - _VisionConeData[coneIndex].x;
                     visibility = saturate((limit - distanceToCenter) / _SoftEdge);
                     clip(visibility - 0.001);
 

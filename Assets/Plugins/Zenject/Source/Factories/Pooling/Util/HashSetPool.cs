@@ -20,7 +20,7 @@ namespace Zenject
         
 #if UNITY_EDITOR
         // Required for disabling domain reload in enter the play mode feature. See: https://docs.unity3d.com/Manual/DomainReloading.html
-        [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+        // Unity 6.5 rejects [RuntimeInitializeOnLoadMethod] in generic classes (it never ran here anyway), so it is removed.
         static void ResetStaticValues()
         {
             if (!UnityEditor.EditorSettings.enterPlayModeOptionsEnabled)

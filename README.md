@@ -222,11 +222,11 @@ Assets/
 
 ## 🧪 Tests
 
-219 automated tests live in `Assets/Tests`:
+225 automated tests live in `Assets/Tests`:
 
 | Suite | Count | What it checks |
 |---|---|---|
-| EditMode (`Tests.EditMode`) | 198 | Prefab wiring, shape types and layer masks, shape formula vs. outline agreement, GPU occlusion vs. physics (sandbox and the real level), mesh geometry (valid upward triangles, full shape, wall clipping, sector area), detector vs. drawn field (inside seen, outside ignored, walls block, nearest wins, events), shape math, a 50-observer load test, Resources and scene integrity, Zenject bindings, HUD input parsing, save/load |
+| EditMode (`Tests.EditMode`) | 204 | Prefab wiring, shape types and layer masks, shape formula vs. outline agreement, GPU occlusion vs. physics (sandbox and the real level), final cone pixels rendered from above, mesh geometry (valid upward triangles, full shape, wall clipping, sector area), detector vs. drawn field (inside seen, outside ignored, walls block, nearest wins, events), shape math, a 50-observer load test, Resources and scene integrity, Zenject bindings, HUD input parsing, save/load |
 | PlayMode (`Tests.PlayMode`) | 21 | Boot → Game, `PlayLevel` for every shape, level restart, the full demo path for every shape, `PlayerMover`, reloading Game while the weapon aims, 50-cone GPU occlusion cost |
 
 Run them from *Window → General → Test Runner*, or from a terminal while the Editor is open:
