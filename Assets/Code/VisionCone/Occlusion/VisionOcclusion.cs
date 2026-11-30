@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Profiling;
 using UnityEngine.Rendering;
 
 namespace Code.VisionCone.Occlusion
@@ -48,6 +49,9 @@ namespace Code.VisionCone.Occlusion
         private static readonly int BaseVertexId = Shader.PropertyToID("_OccluderBaseVertex");
         private static readonly int VertexStrideId = Shader.PropertyToID("_OccluderVertexStride");
         private static readonly int PositionOffsetId = Shader.PropertyToID("_OccluderPositionOffset");
+
+        // Collects GPU timings too, unlike a plain named sample.
+        private static readonly CustomSampler Sampler = CustomSampler.Create(ProfilerSampleName, true);
 
         private static readonly VisionFieldMesh[] Slots = new VisionFieldMesh[MaxCones];
         private static readonly Vector4[] Origins = new Vector4[MaxCones];
@@ -177,7 +181,7 @@ namespace Code.VisionCone.Occlusion
             Region = new Vector4(corner.x, corner.y, size, 1f / size);
 
             _commands.Clear();
-            _commands.BeginSample(ProfilerSampleName);
+            _commands.BeginSample(Sampler);
             _commands.SetGlobalVector(RegionId, Region);
             _commands.SetGlobalFloat(SliceHeightId, SliceHeight);
             // Lines must be wider than one march step, or the polar march could step over a thin wall.
@@ -196,7 +200,7 @@ namespace Code.VisionCone.Occlusion
             _commands.SetRenderTarget(_atlas);
             _commands.DrawProcedural(Matrix4x4.identity, _polarMaterial, 0, MeshTopology.Triangles, 3);
             _commands.SetGlobalTexture(AtlasId, _atlas);
-            _commands.EndSample(ProfilerSampleName);
+            _commands.EndSample(Sampler);
             return true;
         }
 

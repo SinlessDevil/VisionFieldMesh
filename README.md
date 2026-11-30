@@ -38,9 +38,10 @@ https://github.com/user-attachments/assets/8ce44c5d-a9ee-48d7-9dfa-58d729b61d30
 ## ⚙️ Features
 
 - 🧩 **One shape, drawn and detected the same way**: six shapes, each described once and shared by the mesh and the detector.
-- ⚡ **Cheap when nothing is near**: the mesh stays static unless an obstacle is within reach; detection runs 10 times a second.
-- 🧱 **Obstacle clipping**: every edge ray is raycast against an obstacle mask, so the field stops at walls.
-- 🌗 **`RaycastOffset`** pulls the clipped edge back from surfaces to avoid z-fighting and clipping.
+- ⚡ **Cheap detection**: shape formula plus a few line-of-sight rays, 10 times a second.
+- 🧱 **GPU occlusion**: the field is hidden behind walls per pixel by a shader; the mesh never changes, and 50 cones cost about 0.9 ms CPU and 0.16 ms GPU per frame in the Editor.
+- 🌊 **Shader effects**: soft edges at walls, an outline glow and waves travelling outwards from the observer.
+- 🌗 **`RaycastOffset`** keeps the field's edge slightly in front of walls.
 - 🎯 **Target detection** with shape tests, height limits, and line-of-sight raycasts.
 - 📣 **Events**: `OnTargetDetected` and `OnTargetLost` fire only when the visible target changes.
 - 🧪 **Debug gizmos**: the shape outline in yellow, free rays in green, clipped rays in red, and the current target in cyan.
@@ -62,7 +63,9 @@ flowchart LR
     end
     Obstacles[("Obstacle layer")]
     Targets[("Target layer")]
-    Mesh -- "edge raycasts (only near obstacles)" --> Obstacles
+    Occlusion["VisionOcclusion<br/>(GPU, all cones)"]
+    Occlusion -- "wall cross-section at eye height" --> Obstacles
+    Occlusion -- "polar distance atlas" --> Mesh
     Detector -- "OverlapSphere + shape formula" --> Targets
     Detector -- "line-of-sight raycast" --> Obstacles
     Detector -- "OnTargetDetected / OnTargetLost" --> VisionAI
@@ -70,7 +73,8 @@ flowchart LR
 ```
 
 - **`VisionField`** holds the shape (`VisionShape`: circle/sector, rectangle, rhombus, arrow, offset triangle, half ellipse). The shape knows its outline, its reach and a `Contains(point)` formula, and tests check that the formula and the drawn outline agree.
-- **`VisionFieldMesh`** draws a triangle fan from the shape's centre to its outline. The topology is built once; while the cone moves, it clips the vertices against obstacles only when one is within reach, so in open space it costs almost nothing.
+- **`VisionFieldMesh`** draws a static triangle fan from the shape's centre to its outline with the `VisionField/Cone` shader. In `Gpu` mode (default) walls are handled per pixel; `CpuRaycasts` is a fallback that clips the vertices with raycasts.
+- **`VisionOcclusion`** does the GPU work once per frame for up to 64 cones: it draws where obstacle colliders cross the plane at eye height into a top-down mask, then measures, for every cone and 512 directions, the distance to the first wall. The cone shader reads that distance and fades out everything behind it. Low boxes below eye height and roofs above it don't block, exactly like a horizontal raycast.
 - **`VisionFieldDetector`** detects **analytically**, 10 times a second by default: one overlap query finds candidates, the shape's formula checks whether each is inside, and only those get up to three line-of-sight rays. It returns the **nearest** visible enemy. 50 observers watching 50 enemies cost about 0.3 ms per detection pass in the Editor.
 
 ## 🚀 Quick Start (demo)
@@ -82,7 +86,7 @@ flowchart LR
 
 ## 🧰 Using the System in Your Scene
 
-1. Create a GameObject (it looks along its forward axis) and add **`VisionFieldMesh`** — it adds `VisionField`, `MeshFilter` and `MeshRenderer`. Pick the shape in `VisionField` and assign a material (`Assets/Resources/VisionCone/Vision_mat.mat`).
+1. Create a GameObject (it looks along its forward axis) and add **`VisionFieldMesh`** — it adds `VisionField`, `MeshFilter` and `MeshRenderer`. Pick the shape in `VisionField` and assign the `VisionCone_mat` material (`Assets/Resources/VisionCone/VisionCone_mat.mat`, shader `VisionField/Cone`).
 2. Add **`VisionFieldDetector`** and set `Target Mask` and `Obstacle Mask`; set the same `Obstacle Mask` on the mesh.
 3. The field updates in the Scene view as you edit the shape; **Rebuild** forces it.
 4. Enable **Is Show Debug** to see the outline, clip rays and current target as gizmos when the object is selected.
@@ -99,7 +103,8 @@ Ready-made prefabs for all six shapes are in `Assets/Resources/VisionCone/`.
 
 ## 📐 Shape Parameters
 
-Mesh settings (`VisionFieldMesh`): `Cone Material`, `Sort Order`, `Clip Against Obstacles`, `Obstacle Mask`, `Raycast Offset`.
+Mesh settings (`VisionFieldMesh`): `Cone Material`, `Sort Order`, `Occlusion Mode` (`Gpu`, `CpuRaycasts`, `None`), `Obstacle Mask`, `Raycast Offset`.
+Material settings (`VisionField/Cone`): base, edge and wave colours, edge width, occlusion softness, centre fade, wave spacing, speed and width.
 Detector settings (`VisionFieldDetector`): `Target Mask`, `Obstacle Mask`, `Detection Interval` (seconds between checks, default 0.1), optional height window (`Height Below` / `Height Above`).
 Every shape also has `Segments` (outline resolution).
 
@@ -181,6 +186,7 @@ Assets/
 │   │   ├── VisionFieldMesh.cs    # draws it
 │   │   ├── VisionFieldDetector.cs # detects inside it
 │   │   ├── Shapes/               # VisionShape + 6 shapes, VisionShapeMath
+│   │   ├── Occlusion/            # VisionOcclusion: GPU slice mask + polar atlas
 │   │   ├── Factory/              # VisionConeFactory, VisionType
 │   │   ├── Provider/             # placeholder
 │   │   └── VisionAI.cs           # detector → weapon bridge
@@ -188,7 +194,7 @@ Assets/
 ├── Plugins/                      # Zenject, UniTask, DOTween, Odin Inspector, TextMesh Pro
 ├── Resources/                    # runtime-loaded prefabs and configs
 │   ├── ProjectContext.prefab, SceneContext_*.prefab
-│   ├── VisionCone/               # 6 vision prefabs + Vision_mat
+│   ├── VisionCone/               # 6 vision prefabs, VisionCone_mat, Shaders/
 │   ├── Player/, Enemies/, UI/    # spawned prefabs
 │   ├── StaticData/               # ScriptableObject assets
 │   └── URP/                      # URP asset and renderer
@@ -216,12 +222,12 @@ Assets/
 
 ## 🧪 Tests
 
-208 automated tests live in `Assets/Tests`:
+219 automated tests live in `Assets/Tests`:
 
 | Suite | Count | What it checks |
 |---|---|---|
-| EditMode (`Tests.EditMode`) | 188 | Prefab wiring, shape types and layer masks, shape formula vs. outline agreement, mesh geometry (valid upward triangles, full shape, wall clipping, sector area), detector vs. drawn field (inside seen, outside ignored, walls block, nearest wins, events), shape math, a 50-observer load test, Resources and scene integrity, Zenject bindings, HUD input parsing, save/load |
-| PlayMode (`Tests.PlayMode`) | 20 | Boot → Game, `PlayLevel` for every shape, level restart, the full demo path for every shape, `PlayerMover`, reloading Game while the weapon aims |
+| EditMode (`Tests.EditMode`) | 198 | Prefab wiring, shape types and layer masks, shape formula vs. outline agreement, GPU occlusion vs. physics (sandbox and the real level), mesh geometry (valid upward triangles, full shape, wall clipping, sector area), detector vs. drawn field (inside seen, outside ignored, walls block, nearest wins, events), shape math, a 50-observer load test, Resources and scene integrity, Zenject bindings, HUD input parsing, save/load |
+| PlayMode (`Tests.PlayMode`) | 21 | Boot → Game, `PlayLevel` for every shape, level restart, the full demo path for every shape, `PlayerMover`, reloading Game while the weapon aims, 50-cone GPU occlusion cost |
 
 Run them from *Window → General → Test Runner*, or from a terminal while the Editor is open:
 
@@ -246,6 +252,14 @@ The project includes the [AI Unity Pipeline](https://github.com/SinlessDevil/AI-
 | Unity agent plugin | Official `unity@unity-agent-plugin` skills for Claude Code |
 
 To connect your own agent, install the [Unity CLI](https://docs.unity.com/en-us/unity-cli/use-unity-cli), open the project, then run `unity mcp configure <client> --project-path <path-to-project>` (see `unity mcp configure --list`).
+
+## ⚠️ GPU Occlusion Limits
+
+- One cross-section for all cones, at their average eye height: cones on very different floors share it.
+- Walls block from both sides; trigger colliders are ignored; box, sphere, capsule and mesh colliders are supported.
+- The mask covers all cones (up to 256 m across, 1024 texels), so very spread-out cones get a coarser mask.
+- Up to 64 GPU-occluded cones; more are drawn without occlusion (a warning is logged).
+- The slice and polar passes need shader model 4.5 (raw buffers): DX11/12, Vulkan, Metal, GLES 3.1+.
 
 ## 🔁 Level Behaviour
 
