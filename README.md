@@ -27,14 +27,6 @@ It supports six vision shapes, is configured entirely in the Inspector, and prev
 | **Square** | `RectangleShape` | ![](https://github.com/user-attachments/assets/209ff446-9c2f-40d1-bcf4-e7555e82b437) |
 | **Rhombus** | `RhombusShape` | ![](https://github.com/user-attachments/assets/7a5720b7-c31b-47d9-b20e-e50b0fe9806c) |
 
-## 📽️ Demo Videos
-
-https://github.com/user-attachments/assets/c0864105-69f8-498b-9de5-39c403db2e54
-
-https://github.com/user-attachments/assets/3f6d499e-c2e4-4b62-b511-3e272ae8206d
-
-https://github.com/user-attachments/assets/8ce44c5d-a9ee-48d7-9dfa-58d729b61d30
-
 ## ⚙️ Features
 
 - **One shape, drawn and detected the same way**: six shapes, each described once and shared by the mesh, the detector and the GPU pass.
