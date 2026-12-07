@@ -50,7 +50,7 @@ Compared with the first version of the project:
 | Look | Toony Colors material | `VisionField/Cone` shader: soft wall edges, outline glow, waves |
 | Tests | None | 222 EditMode and PlayMode tests, including GPU-vs-physics and rendered-pixel checks |
 | Tooling | — | AI Unity Pipeline rules and skills, Unity CLI and MCP |
-| Dependencies | Odin Inspector (paid) and unused template code | No Odin; unused template code and art removed |
+| Dependencies | Paid assets (Odin Inspector, Toony Colors Pro) and unused template code | No paid assets; unused template code and art removed (about 190 MB smaller) |
 
 Bugs fixed along the way: level restart and path handling, HUD speed parsing (`1.5` and `1,5`), weapon states that kept running after the target was lost or the object was destroyed, shapes cut short at their corners and arc tops, and Unity 6.5 console errors in third-party plugins.
 
