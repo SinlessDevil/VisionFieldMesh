@@ -1,5 +1,4 @@
 using System;
-using Sirenix.OdinInspector;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
@@ -16,17 +15,20 @@ namespace Code.VisionCone
         private const int MaxCandidates = 64;
         private const float SideSampleFactor = 0.8f;
 
-        [BoxGroup("Detection")] [SerializeField] private LayerMask _targetMask;
-        [BoxGroup("Detection")] [SerializeField] private LayerMask _obstacleMask;
-        [BoxGroup("Detection")] [Tooltip("Seconds between detection checks; 0 checks every frame.")]
-        [BoxGroup("Detection")] [SerializeField, Min(0f)] private float _detectionInterval = 0.1f;
+        [Header("Detection")]
+        [SerializeField] private LayerMask _targetMask;
+        [SerializeField] private LayerMask _obstacleMask;
+        [Tooltip("Seconds between detection checks; 0 checks every frame.")]
+        [SerializeField, Min(0f)] private float _detectionInterval = 0.1f;
 
-        [BoxGroup("Height Window")] [Tooltip("Only detect targets whose root is within this height range of the field.")]
-        [BoxGroup("Height Window")] [SerializeField] private bool _useHeightWindow;
-        [BoxGroup("Height Window")] [SerializeField, Min(0f)] private float _heightBelow = 1f;
-        [BoxGroup("Height Window")] [SerializeField, Min(0f)] private float _heightAbove = 1f;
+        [Header("Height Window")]
+        [Tooltip("Only detect targets whose root is within this height range of the field.")]
+        [SerializeField] private bool _useHeightWindow;
+        [SerializeField, Min(0f)] private float _heightBelow = 1f;
+        [SerializeField, Min(0f)] private float _heightAbove = 1f;
 
-        [BoxGroup("Debug")] [SerializeField] private bool _isShowDebug = true;
+        [Header("Debug")]
+        [SerializeField] private bool _isShowDebug = true;
 
         private readonly Collider[] _candidates = new Collider[MaxCandidates];
 

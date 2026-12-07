@@ -1,53 +1,95 @@
 using System.Linq;
-using Sirenix.OdinInspector;
-using Sirenix.OdinInspector.Editor;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.Serialization;
 
 namespace Code.Editors
 {
-    public class PrefabSetupEditorWindow : OdinEditorWindow
+    public class PrefabSetupEditorWindow : EditorWindow
     {
+        [SerializeField] private GameObject _rootObject;
+
+        [SerializeField] private Material _targetMaterial;
+        [SerializeField] private bool _overrideAllSlots = true;
+        [SerializeField, Min(0)] private int _targetMaterialIndex;
+
+        [SerializeField] private string _meshNameContains;
+        [SerializeField] private Material[] _materialsToApply = new Material[0];
+
+        [SerializeField] private ShadowCastingMode _castShadows = ShadowCastingMode.On;
+        [SerializeField] private ReceiveGI _receiveGI = ReceiveGI.Lightmaps;
+        [SerializeField] private bool _contributeGI = true;
+        [SerializeField] private LightProbeUsage _lightProbes = LightProbeUsage.BlendProbes;
+        [SerializeField] private MotionVectorGenerationMode _motionVectors = MotionVectorGenerationMode.Object;
+        [SerializeField] private bool _dynamicOcclusion = true;
+
+        [SerializeField] private ColliderType _colliderType;
+        [SerializeField] private bool _removeExistingColliders = true;
+
+        private SerializedObject _serializedWindow;
+        private Vector2 _scroll;
+
         [MenuItem("Tools/Prefab Batch Editor Window")]
-        private static void OpenWindow()
+        private static void OpenWindow() => GetWindow<PrefabSetupEditorWindow>("Prefab Batch Editor").Show();
+
+        private void OnEnable() => _serializedWindow = new SerializedObject(this);
+
+        private void OnGUI()
         {
-            GetWindow<PrefabSetupEditorWindow>().Show();
+            _serializedWindow.Update();
+            _scroll = EditorGUILayout.BeginScrollView(_scroll);
+
+            Section("Root Object");
+            Field(nameof(_rootObject), "Target Prefab or Scene Object");
+
+            Section("Set Material To Children");
+            Field(nameof(_targetMaterial), "Target Material");
+            Field(nameof(_overrideAllSlots), "Override All Material Slots");
+            if (!_overrideAllSlots)
+                Field(nameof(_targetMaterialIndex), "Target Material Slot Index");
+            if (GUILayout.Button("Apply Material To Children"))
+                ApplyMaterialToChildren();
+
+            Section("Set Random Material for Matching Mesh");
+            Field(nameof(_meshNameContains), "Mesh Name Contains");
+            Field(nameof(_materialsToApply), "Possible Materials");
+            if (GUILayout.Button("Apply Random Material To Matching Meshes"))
+                ApplyRandomMaterialToMatchingMeshNames();
+
+            Section("Configure MeshRenderer Settings");
+            Field(nameof(_castShadows), "Cast Shadows");
+            Field(nameof(_receiveGI), "Receive Global Illumination");
+            Field(nameof(_contributeGI), "Contribute Global Illumination");
+            Field(nameof(_lightProbes), "Light Probes");
+            Field(nameof(_motionVectors), "Motion Vectors");
+            Field(nameof(_dynamicOcclusion), "Dynamic Occlusion");
+            if (GUILayout.Button("Apply Renderer Settings"))
+                ApplyRendererSettings();
+
+            Section("Add Collider To Meshes");
+            Field(nameof(_colliderType), "Collider Type");
+            Field(nameof(_removeExistingColliders), "Remove Existing Colliders First");
+            if (GUILayout.Button("Add Colliders To Meshes"))
+                AddCollidersToMeshes();
+
+            EditorGUILayout.EndScrollView();
+            _serializedWindow.ApplyModifiedProperties();
         }
 
-        [BoxGroup("Root Object")] 
-        [LabelText("Target Prefab or Scene Object")]
-        [SerializeField]
-        private GameObject _rootObject;
-        
-        [BoxGroup("Set Material To Children")] 
-        [LabelText("Target Material")]
-        [SerializeField]
-        private Material _targetMaterial;
+        private static void Section(string title)
+        {
+            EditorGUILayout.Space();
+            EditorGUILayout.LabelField(title, EditorStyles.boldLabel);
+        }
 
-        [BoxGroup("Set Material To Children")] 
-        [Space] 
-        [LabelText("Override All Material Slots")]
-        [SerializeField]
-        private bool _overrideAllSlots = true;
+        private void Field(string propertyName, string label) =>
+            EditorGUILayout.PropertyField(_serializedWindow.FindProperty(propertyName), new GUIContent(label), true);
 
-        [FormerlySerializedAs("TargetMaterialIndex")]
-        [BoxGroup("Set Material To Children")]
-        [ShowIf("@!_overrideAllSlots")]
-        [LabelText("Target Material Slot Index")]
-        [MinValue(0)]
-        [SerializeField]
-        private int _targetMaterialIndex = 0;
-
-        [BoxGroup("Set Material To Children")]
-        [Button(ButtonSizes.Large)]
-        [GUIColor(0.3f, 0.8f, 1f)]
         private void ApplyMaterialToChildren()
         {
             if (_targetMaterial == null || _rootObject == null)
             {
-                Debug.LogError("<color=red>Please assign both a material and a root object.</color>");
+                Debug.LogError("Please assign both a material and a root object.");
                 return;
             }
 
@@ -57,77 +99,58 @@ namespace Code.Editors
 
             foreach (Renderer renderer in meshRenderers.Cast<Renderer>().Concat(skinnedRenderers))
             {
-                Material[] mats = renderer.sharedMaterials;
+                Material[] materials = renderer.sharedMaterials;
 
                 if (_overrideAllSlots)
                 {
-                    for (int i = 0; i < mats.Length; i++)
-                    {
-                        mats[i] = _targetMaterial;
-                    }
+                    for (int i = 0; i < materials.Length; i++)
+                        materials[i] = _targetMaterial;
                 }
-                else if (_targetMaterialIndex < mats.Length)
+                else if (_targetMaterialIndex < materials.Length)
                 {
-                    mats[_targetMaterialIndex] = _targetMaterial;
+                    materials[_targetMaterialIndex] = _targetMaterial;
                 }
 
-                renderer.sharedMaterials = mats;
+                Undo.RecordObject(renderer, "Apply Material");
+                renderer.sharedMaterials = materials;
                 count++;
             }
 
-            Debug.Log($"<color=green>Replaced materials in {count} renderers under '{_rootObject.name}'.</color>");
+            Debug.Log($"Replaced materials in {count} renderers under '{_rootObject.name}'.");
         }
 
-        [BoxGroup("Set Random Material for Matching Mesh")]
-        [LabelText("Mesh Name Contains")]
-        [SerializeField]
-        private string _meshNameContains;
-        
-        [BoxGroup("Set Random Material for Matching Mesh")]
-        [LabelText("Possible Materials")]
-        [SerializeField]
-        public Material[] _materialsToApply;
-        
-        [BoxGroup("Set Random Material for Matching Mesh")]
-        [Button(ButtonSizes.Large)]
-        [GUIColor(0.6f, 1f, 0.6f)]
         private void ApplyRandomMaterialToMatchingMeshNames()
         {
-            if (string.IsNullOrWhiteSpace(_meshNameContains) || _rootObject == null || 
-                _materialsToApply == null || _materialsToApply.Length == 0)
+            if (string.IsNullOrWhiteSpace(_meshNameContains) || _rootObject == null || _materialsToApply.Length == 0)
             {
-                Debug.LogError("<color=red>Please assign a mesh name, root object, and at least one material.</color>");
+                Debug.LogError("Please assign a mesh name, root object, and at least one material.");
                 return;
             }
 
             int count = 0;
-            MeshFilter[] meshFilters = _rootObject.GetComponentsInChildren<MeshFilter>(true);
-            SkinnedMeshRenderer[] skinnedMeshes = _rootObject.GetComponentsInChildren<SkinnedMeshRenderer>(true);
-
-            foreach (var meshFilter in meshFilters)
+            foreach (MeshFilter meshFilter in _rootObject.GetComponentsInChildren<MeshFilter>(true))
             {
-                if (meshFilter.sharedMesh == null || !meshFilter.sharedMesh.name.Contains(_meshNameContains)) 
+                if (meshFilter.sharedMesh == null || !meshFilter.sharedMesh.name.Contains(_meshNameContains))
                     continue;
-                
+
                 Renderer renderer = meshFilter.GetComponent<Renderer>();
-                if (renderer == null) 
+                if (renderer == null)
                     continue;
-                
+
                 ApplyRandomMaterialToRenderer(renderer);
                 count++;
             }
 
-            foreach (var skinnedMeshRenderer in skinnedMeshes)
+            foreach (SkinnedMeshRenderer skinnedMeshRenderer in _rootObject.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
-                if (skinnedMeshRenderer.sharedMesh == null || 
-                    !skinnedMeshRenderer.sharedMesh.name.Contains(_meshNameContains)) 
+                if (skinnedMeshRenderer.sharedMesh == null || !skinnedMeshRenderer.sharedMesh.name.Contains(_meshNameContains))
                     continue;
-                
+
                 ApplyRandomMaterialToRenderer(skinnedMeshRenderer);
                 count++;
             }
 
-            Debug.Log($"<color=green>Replaced materials in {count} renderers where mesh name contains '{_meshNameContains}'.</color>");
+            Debug.Log($"Replaced materials in {count} renderers where mesh name contains '{_meshNameContains}'.");
         }
 
         private void ApplyRandomMaterialToRenderer(Renderer renderer)
@@ -138,55 +161,22 @@ namespace Code.Editors
             for (int i = 0; i < materials.Length; i++)
                 materials[i] = randomMaterial;
 
+            Undo.RecordObject(renderer, "Apply Random Material");
             renderer.sharedMaterials = materials;
         }
 
-        [BoxGroup("Configure MeshRenderer Settings")]
-        [LabelText("Cast Shadows")]
-        [SerializeField]
-        private ShadowCastingMode _castShadows = ShadowCastingMode.On;
-
-        [BoxGroup("Configure MeshRenderer Settings")]
-        [LabelText("Receive Global Illumination")]
-        [SerializeField]
-        private ReceiveGI _receiveGI = ReceiveGI.Lightmaps;
-
-        [BoxGroup("Configure MeshRenderer Settings")]
-        [LabelText("Contribute Global Illumination")]
-        [SerializeField]
-        private bool _contributeGI = true;
-
-        [BoxGroup("Configure MeshRenderer Settings")]
-        [LabelText("Light Probes")]
-        [SerializeField]
-        private LightProbeUsage _lightProbes = LightProbeUsage.BlendProbes;
-
-        [BoxGroup("Configure MeshRenderer Settings")]
-        [LabelText("Motion Vectors")]
-        [SerializeField]
-        private MotionVectorGenerationMode _motionVectors = MotionVectorGenerationMode.Object;
-
-        [BoxGroup("Configure MeshRenderer Settings")]
-        [LabelText("Dynamic Occlusion")]
-        [SerializeField]
-        private bool _dynamicOcclusion = true;
-        
-        [BoxGroup("Configure MeshRenderer Settings")]
-        [Button(ButtonSizes.Large)]
-        [GUIColor(1f, 0.85f, 0.3f)]
         private void ApplyRendererSettings()
         {
             if (_rootObject == null)
             {
-                Debug.LogError("<color=red>Assign a root object for MeshRenderer settings.</color>");
+                Debug.LogError("Assign a root object for MeshRenderer settings.");
                 return;
             }
 
             MeshRenderer[] renderers = _rootObject.GetComponentsInChildren<MeshRenderer>(true);
-            int count = 0;
-
-            foreach (var renderer in renderers)
+            foreach (MeshRenderer renderer in renderers)
             {
+                Undo.RecordObjects(new Object[] { renderer, renderer.gameObject }, "Apply Renderer Settings");
                 renderer.shadowCastingMode = _castShadows;
                 renderer.receiveGI = _receiveGI;
                 renderer.allowOcclusionWhenDynamic = _dynamicOcclusion;
@@ -194,72 +184,53 @@ namespace Code.Editors
                 renderer.lightProbeUsage = _lightProbes;
                 renderer.receiveShadows = true;
                 renderer.gameObject.isStatic = _contributeGI;
-
-                count++;
             }
 
-            Debug.Log($"<color=green>Applied MeshRenderer settings to {count} objects under '{_rootObject.name}'.</color>");
+            Debug.Log($"Applied MeshRenderer settings to {renderers.Length} objects under '{_rootObject.name}'.");
         }
-        
-        [BoxGroup("Add Collider To Meshes")]
-        [LabelText("Collider Type")]
-        [SerializeField]
-        private ColliderType _colliderType;
 
-        [BoxGroup("Add Collider To Meshes")]
-        [LabelText("Remove Existing Colliders First")]
-        [SerializeField]
-        private bool _removeExistingColliders = true;
-
-        [BoxGroup("Add Collider To Meshes")]
-        [Button(ButtonSizes.Large)]
-        [GUIColor(1f, 0.5f, 0.5f)]
         private void AddCollidersToMeshes()
         {
             if (_rootObject == null)
             {
-                Debug.LogError("<color=red>Assign a root object first.</color>");
+                Debug.LogError("Assign a root object first.");
                 return;
             }
 
-            int count = 0;
-            var meshFilters = _rootObject.GetComponentsInChildren<MeshFilter>(true);
-
-            foreach (var mf in meshFilters)
+            MeshFilter[] meshFilters = _rootObject.GetComponentsInChildren<MeshFilter>(true);
+            foreach (MeshFilter meshFilter in meshFilters)
             {
-                var go = mf.gameObject;
+                GameObject target = meshFilter.gameObject;
 
                 if (_removeExistingColliders)
                 {
-                    foreach (var col in go.GetComponents<Collider>())
-                        DestroyImmediate(col);
+                    foreach (Collider collider in target.GetComponents<Collider>())
+                        Undo.DestroyObjectImmediate(collider);
                 }
 
                 switch (_colliderType)
                 {
                     case ColliderType.Box:
-                        go.AddComponent<BoxCollider>();
+                        Undo.AddComponent<BoxCollider>(target);
                         break;
                     case ColliderType.Sphere:
-                        go.AddComponent<SphereCollider>();
+                        Undo.AddComponent<SphereCollider>(target);
                         break;
                     case ColliderType.Capsule:
-                        go.AddComponent<CapsuleCollider>();
+                        Undo.AddComponent<CapsuleCollider>(target);
                         break;
                     case ColliderType.Mesh:
-                        var mc = go.AddComponent<MeshCollider>();
-                        mc.sharedMesh = mf.sharedMesh;
-                        mc.convex = false;
+                        MeshCollider meshCollider = Undo.AddComponent<MeshCollider>(target);
+                        meshCollider.sharedMesh = meshFilter.sharedMesh;
+                        meshCollider.convex = false;
                         break;
                 }
-
-                count++;
             }
 
-            Debug.Log($"<color=green>Added {_colliderType} to {count} mesh objects under '{_rootObject.name}'.</color>");
+            Debug.Log($"Added {_colliderType} to {meshFilters.Length} mesh objects under '{_rootObject.name}'.");
         }
     }
-    
+
     public enum ColliderType
     {
         Box,

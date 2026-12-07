@@ -1,9 +1,5 @@
 using System.Collections.Generic;
-using Sirenix.OdinInspector;
 using UnityEngine;
-#if UNITY_EDITOR
-using UnityEditor;
-#endif
 
 namespace Code.Levels
 {
@@ -62,16 +58,5 @@ namespace Code.Levels
                 Gizmos.DrawSphere(transform.TransformPoint(point), _pointSize);
             }
         }
-
-#if UNITY_EDITOR
-        [Button("Add Point")]
-        private void AddPoint()
-        {
-            Undo.RecordObject(this, "Add Point");
-            Vector3 newPoint = _points.Count > 0 ? _points[^1] + Vector3.right : Vector3.zero;
-            _points.Add(newPoint);
-            EditorUtility.SetDirty(this);
-        }
-#endif
     }
 }

@@ -4,9 +4,6 @@ using Code.Cameras.Provider;
 using Code.Enemies.Factory;
 using Code.Enemies.Provider;
 using Code.Infrastructure.Factory;
-using Code.Infrastructure.Services.PersistenceProgress;
-using Code.Infrastructure.Services.PersistenceProgress.Player;
-using Code.Infrastructure.Services.SaveLoad;
 using Code.Levels;
 using Code.Players;
 using Code.Players.Factory;
@@ -19,8 +16,6 @@ namespace Code.Infrastructure.Services.GameStater
 {
     public class GameStarter : IGameStarter
     {
-        private readonly IPersistenceProgressService _progressService;
-        private readonly ISaveLoadService _saveLoadService;
         private readonly IUIFactory _uiFactory;
         private readonly IPlayerFactory _playerFactory;
         private readonly IEnemyFactory _enemyFactory;
@@ -34,8 +29,6 @@ namespace Code.Infrastructure.Services.GameStater
         private LevelPathMover _levelPathMover;
 
         public GameStarter(
-            IPersistenceProgressService progressService,
-            ISaveLoadService saveLoadService, 
             IUIFactory uiFactory, 
             IPlayerFactory playerFactory, 
             IEnemyFactory enemyFactory, 
@@ -44,9 +37,6 @@ namespace Code.Infrastructure.Services.GameStater
             IEnemyProvider enemiesProvider, 
             ILevelController levelController)
         {
-            _progressService = progressService;
-            _saveLoadService = saveLoadService;
-            
             _uiFactory = uiFactory;
             _playerFactory = playerFactory;
             _enemyFactory = enemyFactory;
@@ -61,7 +51,6 @@ namespace Code.Infrastructure.Services.GameStater
         {
             Debug.Log("GameStarter.Initialize");
             
-            InitProgress();
             InitUI();
             InitCamera();
             InitLevel();
@@ -100,28 +89,9 @@ namespace Code.Infrastructure.Services.GameStater
             _enemiesProvider.Dispose();
         }
         
-        private void InitProgress()
-        {
-            _progressService.PlayerData = LoadProgress() ?? SetUpBaseProgress();   
-        }
-        
         private void InitUI()
         {
             _uiFactory.CreateUIRoot();
-        }
-        
-        private PlayerData LoadProgress()
-        {
-            Debug.Log("LoadProgress");
-            return _saveLoadService.Load();
-        }
-
-        private PlayerData SetUpBaseProgress()
-        {
-            Debug.Log("InitializeProgress");
-            var progress = new PlayerData();
-            _progressService.PlayerData = progress;
-            return progress;
         }
         
         private void InitLevel()

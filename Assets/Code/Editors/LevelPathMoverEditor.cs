@@ -21,6 +21,15 @@ namespace Code.Editors
             _mover = (LevelPathMover)target;
         }
 
+        public override void OnInspectorGUI()
+        {
+            DrawDefaultInspector();
+            EditorGUILayout.Space();
+
+            if (GUILayout.Button("Add Point"))
+                AddPoint();
+        }
+
         private void OnSceneGUI()
         {
             if (_mover.Points == null || _mover.Points.Count == 0)
@@ -79,6 +88,14 @@ namespace Code.Editors
 
             EditorUtility.SetDirty(_mover);
             Debug.Log($"Inserted new point at index {insertIndex}");
+        }
+
+        private void AddPoint()
+        {
+            Undo.RecordObject(_mover, "Add Point");
+            Vector3 newPoint = _mover.Points.Count > 0 ? _mover.Points[^1] + Vector3.right : Vector3.zero;
+            _mover.Points.Add(newPoint);
+            EditorUtility.SetDirty(_mover);
         }
 
         private void RemovePoint()

@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using Code.VisionCone.Shapes;
-using Sirenix.OdinInspector;
 using UnityEngine;
 
 namespace Code.VisionCone
@@ -12,7 +11,7 @@ namespace Code.VisionCone
     [DisallowMultipleComponent]
     public class VisionField : MonoBehaviour
     {
-        [BoxGroup("Shape")] [HideLabel] [SerializeReference] private VisionShape _shape = new CircleShape();
+        [SerializeReference] private VisionShape _shape = new CircleShape();
 
         private readonly List<Vector2> _gizmoOutline = new();
 

@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using Code.VisionCone.Occlusion;
 using Code.VisionCone.Shapes;
-using Sirenix.OdinInspector;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -30,15 +29,18 @@ namespace Code.VisionCone
     {
         private const float SlabHalfThickness = 0.05f;
 
-        [BoxGroup("Rendering")] [SerializeField] private MeshFilter _meshFilter;
-        [BoxGroup("Rendering")] [SerializeField] private MeshRenderer _meshRenderer;
-        [BoxGroup("Rendering")] [SerializeField] private Material _coneMaterial;
-        [BoxGroup("Rendering")] [SerializeField] private int _sortOrder = 1;
+        [Header("Rendering")]
+        [SerializeField] private MeshFilter _meshFilter;
+        [SerializeField] private MeshRenderer _meshRenderer;
+        [SerializeField] private Material _coneMaterial;
+        [SerializeField] private int _sortOrder = 1;
 
-        [BoxGroup("Obstacles")] [SerializeField] private VisionOcclusionMode _occlusionMode = VisionOcclusionMode.Gpu;
-        [BoxGroup("Obstacles")] [SerializeField] private LayerMask _obstacleMask = ~0;
-        [BoxGroup("Obstacles")] [SerializeField, Min(0f)] private float _raycastOffset = 0.5f;
-        [BoxGroup("Obstacles")] [SerializeField] private bool _isShowDebug = true;
+        [Header("Obstacles")]
+        [SerializeField] private VisionOcclusionMode _occlusionMode = VisionOcclusionMode.Gpu;
+        [SerializeField] private LayerMask _obstacleMask = ~0;
+        [Tooltip("How far the field's edge stays in front of a wall, in metres.")]
+        [SerializeField, Min(0f)] private float _raycastOffset = 0.5f;
+        [SerializeField] private bool _isShowDebug = true;
 
         private readonly List<Vector2> _outline = new();
         private readonly List<Vector3> _vertices = new();
@@ -128,8 +130,6 @@ namespace Code.VisionCone
         }
 
         /// <summary>Rebuilds the whole mesh for the current shape and, in CPU mode, clips it against obstacles.</summary>
-        [Button(ButtonSizes.Large)]
-        [GUIColor(0.2f, 0.85f, 0.2f)]
         public void Rebuild()
         {
             EnsureMesh();

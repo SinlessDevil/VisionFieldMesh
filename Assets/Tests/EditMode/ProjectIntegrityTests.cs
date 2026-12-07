@@ -11,9 +11,6 @@ using Code.Infrastructure;
 using Code.Infrastructure.Factory;
 using Code.Infrastructure.Services.GameStater;
 using Code.Infrastructure.Services.GameUpdapter;
-using Code.Infrastructure.Services.PersistenceProgress;
-using Code.Infrastructure.Services.SaveLoad;
-using Code.Infrastructure.Services.StaticData;
 using Code.Levels;
 using Code.Players;
 using Code.Players.Factory;
@@ -53,15 +50,6 @@ namespace Tests.EditMode
         [TestCaseSource(nameof(RuntimeResourcePaths))]
         public void RuntimeResource_Loads(string path) =>
             Assert.IsNotNull(Resources.Load<GameObject>(path), $"Resources/{path} could not be loaded.");
-
-        [Test]
-        public void BalanceStaticData_Loads()
-        {
-            StaticDataService service = new();
-            service.LoadData();
-
-            Assert.IsNotNull(service.Balance, "Resources/StaticData/Balance/Balance is missing.");
-        }
 
         [Test]
         public void ResourcesPrefabs_HaveNoMissingScripts()
@@ -168,8 +156,7 @@ namespace Tests.EditMode
                 Type[] services =
                 {
                     typeof(IPlayerFactory), typeof(IEnemyFactory), typeof(IVisionConeFactory), typeof(IUIFactory),
-                    typeof(ISaveLoadService), typeof(IPersistenceProgressService), typeof(ICameraProvider),
-                    typeof(IPlayerProvider), typeof(IEnemyProvider), typeof(ILevelController), typeof(IStaticDataService),
+                    typeof(ICameraProvider), typeof(IPlayerProvider), typeof(IEnemyProvider), typeof(ILevelController),
                     typeof(IGameStarter), typeof(IGameUpdater),
                 };
 

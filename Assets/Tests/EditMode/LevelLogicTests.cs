@@ -1,13 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Code.Infrastructure.Services.PersistenceProgress.Player;
-using Code.Infrastructure.Services.SaveLoad;
 using Code.Levels;
 using Code.UI.Levels;
 using Code.VisionCone.Factory;
 using NUnit.Framework;
-using Services.PersistenceProgress;
 using TMPro;
 using UnityEngine;
 using UnityEngine.TestTools.Utils;
@@ -17,8 +14,6 @@ namespace Tests.EditMode
 {
     public class LevelLogicTests
     {
-        private const string PlayerDataKey = "PlayerData";
-
         private readonly List<GameObject> _spawned = new();
 
         [TearDown]
@@ -92,57 +87,6 @@ namespace Tests.EditMode
                 dropdown.SetValueWithoutNotify((int)type);
                 Assert.AreEqual(type, presenter.GetVisionTypeFromInput(dropdown));
                 Assert.AreEqual(type.ToString(), dropdown.options[dropdown.value].text);
-            }
-        }
-
-        [Test]
-        public void PrefsSaveLoad_RoundTripsPlayerData()
-        {
-            bool hadSave = PlayerPrefs.HasKey(PlayerDataKey);
-            string previous = PlayerPrefs.GetString(PlayerDataKey, string.Empty);
-            try
-            {
-                PersistenceProgressService progress = new();
-                PrefsSaveLoadService service = new(progress);
-                PlayerData data = new() { PlayerName = "TestRoundTrip", Level = 42, Position = new Vector3(1f, 2f, 3f) };
-
-                service.Save(data);
-                PlayerData loaded = service.Load();
-
-                Assert.AreEqual("TestRoundTrip", loaded.PlayerName);
-                Assert.AreEqual(42, loaded.Level);
-                Assert.AreEqual(new Vector3(1f, 2f, 3f), loaded.Position);
-                Assert.AreEqual(data.Inventory.Items.Length, loaded.Inventory.Items.Length);
-            }
-            finally
-            {
-                if (hadSave)
-                    PlayerPrefs.SetString(PlayerDataKey, previous);
-                else
-                    PlayerPrefs.DeleteKey(PlayerDataKey);
-
-                PlayerPrefs.Save();
-            }
-        }
-
-        [Test]
-        public void PrefsSaveLoad_NoSave_ReturnsNull()
-        {
-            bool hadSave = PlayerPrefs.HasKey(PlayerDataKey);
-            string previous = PlayerPrefs.GetString(PlayerDataKey, string.Empty);
-            try
-            {
-                PlayerPrefs.DeleteKey(PlayerDataKey);
-
-                Assert.IsNull(new PrefsSaveLoadService(new PersistenceProgressService()).Load());
-            }
-            finally
-            {
-                if (hadSave)
-                {
-                    PlayerPrefs.SetString(PlayerDataKey, previous);
-                    PlayerPrefs.Save();
-                }
             }
         }
 

@@ -48,8 +48,9 @@ Compared with the first version of the project:
 | Walls | Mesh vertices clipped by raycasts every frame | Static mesh; walls hidden per pixel on the GPU (raycast clipping kept as a fallback) |
 | Detection | Separate per-shape checks | Shape formula + up to 3 line-of-sight rays, 10 times a second, nearest target wins |
 | Look | Toony Colors material | `VisionField/Cone` shader: soft wall edges, outline glow, waves |
-| Tests | None | 225 EditMode and PlayMode tests, including GPU-vs-physics and rendered-pixel checks |
+| Tests | None | 222 EditMode and PlayMode tests, including GPU-vs-physics and rendered-pixel checks |
 | Tooling | — | AI Unity Pipeline rules and skills, Unity CLI and MCP |
+| Dependencies | Odin Inspector (paid) and unused template code | No Odin; unused template code and art removed |
 
 Bugs fixed along the way: level restart and path handling, HUD speed parsing (`1.5` and `1,5`), weapon states that kept running after the target was lost or the object was destroyed, shapes cut short at their corners and arc tops, and Unity 6.5 console errors in third-party plugins.
 
@@ -138,9 +139,9 @@ Every shape also has `Segments` (outline resolution).
 | Engine | Unity **6000.5.3f1**, **URP 17.5** (Forward) |
 | Dependency injection | **Zenject / Extenject** (`ProjectContext` + `SceneContext`) |
 | Async and tweens | **UniTask**, **DOTween** |
-| Inspector and editor tools | **Odin Inspector** |
+| Editor tools | Plain Unity IMGUI (no paid plugins) |
 | UI | **uGUI 2.5** + **TextMesh Pro**, View / Presenter split |
-| Asset loading and saves | `Resources` via Zenject factories; `PlayerPrefs` + Odin serialization |
+| Asset loading | `Resources` via Zenject factories |
 
 ```mermaid
 sequenceDiagram
@@ -201,7 +202,7 @@ Assets/
 
 ## 🧪 Tests
 
-225 tests in `Assets/Tests`: **EditMode** (204) covers shapes, prefabs, mesh geometry, detection, GPU occlusion against physics raycasts, the rendered cone pixels and a 50-observer load test; **PlayMode** (21) runs the demo for every shape and measures the cost of 50 GPU-occluded cones.
+222 tests in `Assets/Tests`: **EditMode** (201) covers shapes, prefabs, mesh geometry, detection, GPU occlusion against physics raycasts, the rendered cone pixels and a 50-observer load test; **PlayMode** (21) runs the demo for every shape and measures the cost of 50 GPU-occluded cones.
 
 Run them from *Window → General → Test Runner*, or from a terminal while the Editor is open:
 
@@ -217,7 +218,7 @@ The project includes the [AI Unity Pipeline](https://github.com/SinlessDevil/AI-
 ## ✅ Requirements
 
 - Unity **6000.5.3f1** with **URP 17.5**.
-- Odin Inspector, Zenject, UniTask and DOTween are included in `Assets/Plugins`. The bundled Odin predates Unity 6.5 and logs editor exceptions on load; update it from the Asset Store.
+- Zenject, UniTask and DOTween are included in `Assets/Plugins`; Odin Inspector is no longer needed.
 
 ## 📄 License
 
