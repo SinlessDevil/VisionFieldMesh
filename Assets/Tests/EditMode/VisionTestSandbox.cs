@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Code;
 using Code.VisionCone;
+using SinlessDevil.Vision;
 using Code.VisionCone.Factory;
 using NUnit.Framework;
 using UnityEngine;
@@ -42,7 +43,7 @@ namespace Tests.EditMode
 
         protected VisionField SpawnVision(VisionType visionType)
         {
-            GameObject prefab = Resources.Load<GameObject>("VisionCone/" + visionType);
+            GameObject prefab = Resources.Load<GameObject>("VisionField/" + visionType);
             Assert.IsNotNull(prefab, $"Prefab Resources/VisionCone/{visionType} is missing.");
 
             GameObject instance = Object.Instantiate(prefab, Origin, Quaternion.identity);
@@ -57,8 +58,8 @@ namespace Tests.EditMode
             return field;
         }
 
-        private static Code.VisionCone.Shapes.VisionShape Clone(Code.VisionCone.Shapes.VisionShape shape) =>
-            (Code.VisionCone.Shapes.VisionShape)JsonUtility.FromJson(JsonUtility.ToJson(shape), shape.GetType());
+        private static SinlessDevil.Vision.Shapes.VisionShape Clone(SinlessDevil.Vision.Shapes.VisionShape shape) =>
+            (SinlessDevil.Vision.Shapes.VisionShape)JsonUtility.FromJson(JsonUtility.ToJson(shape), shape.GetType());
 
         protected Enemy SpawnEnemy(Vector3 planePosition)
         {

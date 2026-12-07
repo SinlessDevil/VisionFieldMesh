@@ -1,8 +1,8 @@
-using Code.VisionCone;
+using SinlessDevil.Vision;
 using UnityEditor;
 using UnityEngine;
 
-namespace Code.Editors.VisionCone
+namespace SinlessDevil.Vision.EditorTools
 {
     /// <summary>The default inspector plus a <b>Rebuild</b> button for editor-time preview.</summary>
     [CustomEditor(typeof(VisionFieldMesh))]

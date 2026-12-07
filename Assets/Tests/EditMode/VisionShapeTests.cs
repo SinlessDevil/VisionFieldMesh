@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
-using Code.VisionCone.Shapes;
+using SinlessDevil.Vision.Shapes;
 using NUnit.Framework;
 using UnityEngine;
 

@@ -5,6 +5,7 @@ using System.Linq;
 using Code;
 using Code.VisionCone.Factory;
 using Code.VisionCone;
+using SinlessDevil.Vision;
 using NUnit.Framework;
 using UnityEngine;
 using Debug = UnityEngine.Debug;

@@ -5,6 +5,7 @@ using UnityEngine;
 using Code.Players;
 using Code.Players.Provider;
 using Code.VisionCone;
+using SinlessDevil.Vision;
 using Code.VisionCone.Factory;
 using Cysharp.Threading.Tasks;
 using Object = UnityEngine.Object;

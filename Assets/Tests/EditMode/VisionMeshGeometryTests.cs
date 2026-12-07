@@ -1,8 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
 using Code.VisionCone;
+using SinlessDevil.Vision;
 using Code.VisionCone.Factory;
-using Code.VisionCone.Shapes;
+using SinlessDevil.Vision.Shapes;
 using NUnit.Framework;
 using UnityEngine;
 

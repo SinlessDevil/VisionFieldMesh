@@ -111,7 +111,7 @@ MonoBehaviour:
     version: 2
     RefIds:
     - rid: 7612419953145413866
-      type: {class: RhombusShape, ns: Code.VisionCone.Shapes, asm: Game}
+      type: {class: RhombusShape, ns: SinlessDevil.Vision.Shapes, asm: SinlessDevil.Vision}
       data:
         _segments: 64
         _sideLength: 12

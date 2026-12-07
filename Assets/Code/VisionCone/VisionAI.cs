@@ -1,4 +1,5 @@
 using Code.Weapon;
+using SinlessDevil.Vision;
 using UnityEngine;
 
 namespace Code.VisionCone
@@ -36,17 +37,22 @@ namespace Code.VisionCone
             _detector = null;
         }
 
-        private void HandleTargetDetected(Enemy enemy)
+        // The demo's targets are all enemies; other VisionTargets are ignored.
+        private void HandleTargetDetected(VisionTarget target)
         {
+            if (target is not Enemy enemy)
+                return;
+
             Debug.Log($"Enemy detected {enemy.name}");
-            
             _weaponAI.StartFiring(enemy);
         }
 
-        private void HandleTargetLost(Enemy enemy)
+        private void HandleTargetLost(VisionTarget target)
         {
+            if (target is not Enemy enemy)
+                return;
+
             Debug.Log($"Enemy missing {enemy.name}");
-            
             _weaponAI.StopFiring(enemy);
         }
     }   

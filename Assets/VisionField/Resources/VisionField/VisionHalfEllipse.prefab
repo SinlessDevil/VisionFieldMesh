@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &1564536677428636741
+--- !u!1 &3823930063392322043
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,41 +8,41 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 3992218412652331835}
-  - component: {fileID: 807124777414652525}
-  - component: {fileID: 3886996347500768357}
-  - component: {fileID: 7919848116245709233}
-  - component: {fileID: 4940915906543497618}
-  - component: {fileID: 7514148106303474580}
+  - component: {fileID: 6406893710322832938}
+  - component: {fileID: 4582166521655946997}
+  - component: {fileID: 1022658815318772126}
+  - component: {fileID: 1575805349858172443}
+  - component: {fileID: 2581674551423284579}
+  - component: {fileID: 7308327466830916524}
   m_Layer: 0
-  m_Name: VisionArrow
+  m_Name: VisionHalfEllipse
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &3992218412652331835
+--- !u!4 &6406893710322832938
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1564536677428636741}
+  m_GameObject: {fileID: 3823930063392322043}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -4.79, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!23 &807124777414652525
+--- !u!23 &4582166521655946997
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1564536677428636741}
+  m_GameObject: {fileID: 3823930063392322043}
   m_Enabled: 1
   m_CastShadows: 0
   m_ReceiveShadows: 0
@@ -85,67 +85,69 @@ MeshRenderer:
   m_SortingOrder: 1
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!33 &3886996347500768357
+--- !u!33 &1022658815318772126
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1564536677428636741}
+  m_GameObject: {fileID: 3823930063392322043}
   m_Mesh: {fileID: 0}
---- !u!114 &7919848116245709233
+--- !u!114 &1575805349858172443
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1564536677428636741}
+  m_GameObject: {fileID: 3823930063392322043}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6bd39594383b65b45bae5877a2e26af6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game::Code.VisionCone.VisionField
   _shape:
-    rid: 7612419953145413861
+    rid: 7612419953145413863
   references:
     version: 2
     RefIds:
-    - rid: 7612419953145413861
-      type: {class: ArrowShape, ns: Code.VisionCone.Shapes, asm: Game}
+    - rid: 7612419953145413863
+      type: {class: HalfEllipseShape, ns: SinlessDevil.Vision.Shapes, asm: SinlessDevil.Vision}
       data:
         _segments: 64
         _width: 12
-        _height: 20
-        _tiltAngle: 0
---- !u!114 &4940915906543497618
+        _height: 5
+        _preLength: 10
+        _length: 2
+        _centerOffset: {x: 0, y: 0}
+--- !u!114 &2581674551423284579
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1564536677428636741}
+  m_GameObject: {fileID: 3823930063392322043}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0f7234bfe6609ce45998ce8d9e49b19b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game::Code.VisionCone.VisionFieldMesh
-  _meshFilter: {fileID: 3886996347500768357}
-  _meshRenderer: {fileID: 807124777414652525}
+  _meshFilter: {fileID: 1022658815318772126}
+  _meshRenderer: {fileID: 4582166521655946997}
   _coneMaterial: {fileID: 2100000, guid: 635608ce22c7ae246b5973c02cc32067, type: 2}
   _sortOrder: 1
   _occlusionMode: 2
   _obstacleMask:
     serializedVersion: 2
     m_Bits: 55
-  _raycastOffset: 0.05
+  _raycastOffset: 0.5
   _isShowDebug: 0
---- !u!114 &7514148106303474580
+--- !u!114 &7308327466830916524
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1564536677428636741}
+  m_GameObject: {fileID: 3823930063392322043}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f742ccb5c1c55b74396006d0768bf329, type: 3}

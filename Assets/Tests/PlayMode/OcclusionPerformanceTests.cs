@@ -5,7 +5,7 @@ using Code.Levels;
 using Code.Players;
 using Code.UI.Levels;
 using Code.VisionCone.Factory;
-using Code.VisionCone.Occlusion;
+using SinlessDevil.Vision.Occlusion;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.Profiling;
@@ -67,7 +67,7 @@ namespace Tests.PlayMode
             for (int i = 0; i < Cones; i++)
             {
                 Vector3 side = Vector3.right * (i / points.Length) * 3f;
-                GameObject prefab = Resources.Load<GameObject>("VisionCone/" + shapes[i % shapes.Length]);
+                GameObject prefab = Resources.Load<GameObject>("VisionField/" + shapes[i % shapes.Length]);
                 _spawned.Add(Object.Instantiate(prefab, points[i % points.Length] + side + Vector3.up, Quaternion.Euler(0f, i * 37f, 0f)));
             }
 

@@ -6,7 +6,8 @@
         "Game",
         "Zenject",
         "UniTask",
-        "Unity.TextMeshPro"
+        "Unity.TextMeshPro",
+        "SinlessDevil.Vision"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

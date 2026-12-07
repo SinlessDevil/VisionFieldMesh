@@ -3,7 +3,8 @@ using System.Linq;
 using Code;
 using Code.VisionCone.Factory;
 using Code.VisionCone;
-using Code.VisionCone.Shapes;
+using SinlessDevil.Vision;
+using SinlessDevil.Vision.Shapes;
 using NUnit.Framework;
 using UnityEngine;
 

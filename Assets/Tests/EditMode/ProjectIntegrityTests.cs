@@ -97,8 +97,8 @@ namespace Tests.EditMode
         public void PlayerPrefab_OwnCollidersAreNotOnVisionObstacleLayers()
         {
             Player player = Resources.Load<GameObject>("Player/Player").GetComponent<Player>();
-            GameObject visionPrefab = Resources.Load<GameObject>("VisionCone/" + VisionType.VisionCircle);
-            int obstacleMask = TestReflection.GetField<LayerMask>(visionPrefab.GetComponent<Code.VisionCone.VisionFieldMesh>(), "_obstacleMask").value;
+            GameObject visionPrefab = Resources.Load<GameObject>("VisionField/" + VisionType.VisionCircle);
+            int obstacleMask = TestReflection.GetField<LayerMask>(visionPrefab.GetComponent<SinlessDevil.Vision.VisionFieldMesh>(), "_obstacleMask").value;
 
             string[] blocking = player.GetComponentsInChildren<Collider>(true)
                 .Where(c => (obstacleMask & (1 << c.gameObject.layer)) != 0)

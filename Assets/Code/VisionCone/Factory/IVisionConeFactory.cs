@@ -1,3 +1,4 @@
+using SinlessDevil.Vision;
 using UnityEngine;
 
 namespace Code.VisionCone.Factory

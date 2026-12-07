@@ -10,6 +10,7 @@ using Code.Players.Factory;
 using Code.Players.Provider;
 using Code.UI.Levels;
 using Code.VisionCone;
+using SinlessDevil.Vision;
 using UnityEngine;
 
 namespace Code.Infrastructure.Services.GameStater

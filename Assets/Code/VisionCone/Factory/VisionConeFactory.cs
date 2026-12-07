@@ -1,3 +1,4 @@
+using SinlessDevil.Vision;
 using UnityEngine;
 using Zenject;
 
@@ -5,7 +6,7 @@ namespace Code.VisionCone.Factory
 {
     public class VisionConeFactory : Infrastructure.Factory.Factory, IVisionConeFactory
     {
-        private string VisionConePrefabsPath => "VisionCone/";
+        private string VisionConePrefabsPath => "VisionField/";
         
         public VisionConeFactory(IInstantiator instantiator) : base(instantiator)
         {

@@ -1,8 +1,9 @@
+using SinlessDevil.Vision;
 using UnityEngine;
 
 namespace Code
 {
-    public class Enemy : MonoBehaviour
+    public class Enemy : VisionTarget
     {
         private const string IsDetected = "isDetected";
         

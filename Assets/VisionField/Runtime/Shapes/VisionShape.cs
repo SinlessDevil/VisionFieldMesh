@@ -1,8 +1,9 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Scripting.APIUpdating;
 
-namespace Code.VisionCone.Shapes
+namespace SinlessDevil.Vision.Shapes
 {
     /// <summary>
     /// The single description of a vision field's shape, shared by the mesh, the detector and (later) the GPU.
@@ -57,6 +58,7 @@ namespace Code.VisionCone.Shapes
     }
 
     [Serializable]
+    [MovedFrom(true, sourceNamespace: "Code.VisionCone.Shapes", sourceAssembly: "Game")]
     public sealed class CircleShape : VisionShape
     {
         [SerializeField, Min(0.01f)] private float _range = 6f;
@@ -81,6 +83,7 @@ namespace Code.VisionCone.Shapes
     }
 
     [Serializable]
+    [MovedFrom(true, sourceNamespace: "Code.VisionCone.Shapes", sourceAssembly: "Game")]
     public sealed class RectangleShape : VisionShape
     {
         [SerializeField, Min(0.01f)] private float _width = 15f;
@@ -115,6 +118,7 @@ namespace Code.VisionCone.Shapes
     }
 
     [Serializable]
+    [MovedFrom(true, sourceNamespace: "Code.VisionCone.Shapes", sourceAssembly: "Game")]
     public sealed class RhombusShape : VisionShape
     {
         [SerializeField, Min(0.01f)] private float _sideLength = 12f;
@@ -155,6 +159,7 @@ namespace Code.VisionCone.Shapes
 
     /// <summary>A triangle with its base through the origin and its apex ahead, rotated by the tilt.</summary>
     [Serializable]
+    [MovedFrom(true, sourceNamespace: "Code.VisionCone.Shapes", sourceAssembly: "Game")]
     public sealed class ArrowShape : VisionShape
     {
         [SerializeField, Min(0.01f)] private float _width = 12f;
@@ -195,6 +200,7 @@ namespace Code.VisionCone.Shapes
 
     /// <summary>A fan from an offset centre to a straight far edge at <c>z = height</c>.</summary>
     [Serializable]
+    [MovedFrom(true, sourceNamespace: "Code.VisionCone.Shapes", sourceAssembly: "Game")]
     public sealed class OffsetTriangleShape : VisionShape
     {
         [SerializeField, Min(0.01f)] private float _width = 10f;
@@ -219,6 +225,7 @@ namespace Code.VisionCone.Shapes
 
     /// <summary>A fan from an offset centre to a curved far edge.</summary>
     [Serializable]
+    [MovedFrom(true, sourceNamespace: "Code.VisionCone.Shapes", sourceAssembly: "Game")]
     public sealed class HalfEllipseShape : VisionShape
     {
         [SerializeField, Min(0.01f)] private float _width = 12f;

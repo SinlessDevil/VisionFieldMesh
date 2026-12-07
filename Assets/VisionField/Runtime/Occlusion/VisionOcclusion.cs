@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.Profiling;
 using UnityEngine.Rendering;
 
-namespace Code.VisionCone.Occlusion
+namespace SinlessDevil.Vision.Occlusion
 {
     /// <summary>
     /// GPU occlusion for vision fields. Once per rendered frame it
@@ -345,8 +345,8 @@ namespace Code.VisionCone.Occlusion
             if (_polarMaterial != null && _sliceMask != null && _sliceMask.IsCreated() && _atlas != null && _atlas.IsCreated())
                 return true;
 
-            Shader sliceShader = Resources.Load<Shader>("VisionCone/Shaders/VisionOccluderSlice");
-            Shader polarShader = Resources.Load<Shader>("VisionCone/Shaders/VisionPolarOcclusion");
+            Shader sliceShader = Resources.Load<Shader>("VisionField/Shaders/VisionOccluderSlice");
+            Shader polarShader = Resources.Load<Shader>("VisionField/Shaders/VisionPolarOcclusion");
             if (sliceShader == null || polarShader == null || !sliceShader.isSupported || !polarShader.isSupported)
                 return false;
 

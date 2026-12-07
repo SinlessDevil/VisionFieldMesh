@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Code.VisionCone.Shapes
+namespace SinlessDevil.Vision.Shapes
 {
     /// <summary>
     /// Point-in-shape tests for the vision fields, in the observer's local XZ plane:

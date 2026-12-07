@@ -1,7 +1,8 @@
 using System.Collections.Generic;
 using Code.VisionCone;
+using SinlessDevil.Vision;
 using Code.VisionCone.Factory;
-using Code.VisionCone.Occlusion;
+using SinlessDevil.Vision.Occlusion;
 using NUnit.Framework;
 using Unity.Collections;
 using UnityEngine;

@@ -111,7 +111,7 @@ MonoBehaviour:
     version: 2
     RefIds:
     - rid: 7612419953145413864
-      type: {class: OffsetTriangleShape, ns: Code.VisionCone.Shapes, asm: Game}
+      type: {class: OffsetTriangleShape, ns: SinlessDevil.Vision.Shapes, asm: SinlessDevil.Vision}
       data:
         _segments: 32
         _width: 10

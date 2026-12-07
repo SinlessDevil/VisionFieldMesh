@@ -2,8 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Code.VisionCone;
+using SinlessDevil.Vision;
 using Code.VisionCone.Factory;
-using Code.VisionCone.Shapes;
+using SinlessDevil.Vision.Shapes;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -104,7 +105,7 @@ namespace Tests.EditMode
 
         private static GameObject LoadPrefab(VisionType visionType)
         {
-            GameObject prefab = Resources.Load<GameObject>("VisionCone/" + visionType);
+            GameObject prefab = Resources.Load<GameObject>("VisionField/" + visionType);
             Assert.IsNotNull(prefab, $"Resources/VisionCone/{visionType}.prefab is missing.");
             return prefab;
         }

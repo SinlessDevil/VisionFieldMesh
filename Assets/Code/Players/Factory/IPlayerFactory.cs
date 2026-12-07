@@ -1,4 +1,5 @@
 using Code.VisionCone;
+using SinlessDevil.Vision;
 using UnityEngine;
 
 namespace Code.Players.Factory

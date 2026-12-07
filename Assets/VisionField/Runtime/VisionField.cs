@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using Code.VisionCone.Shapes;
+using SinlessDevil.Vision.Shapes;
 using UnityEngine;
 
-namespace Code.VisionCone
+namespace SinlessDevil.Vision
 {
     /// <summary>
     /// Owns the vision field's shape. <see cref="VisionFieldMesh"/> draws it and <see cref="VisionFieldDetector"/>

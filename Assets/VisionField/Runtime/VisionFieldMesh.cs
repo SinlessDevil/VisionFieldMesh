@@ -1,10 +1,10 @@
 using System.Collections.Generic;
-using Code.VisionCone.Occlusion;
-using Code.VisionCone.Shapes;
+using SinlessDevil.Vision.Occlusion;
+using SinlessDevil.Vision.Shapes;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace Code.VisionCone
+namespace SinlessDevil.Vision
 {
     /// <summary>How a vision field is hidden behind obstacles.</summary>
     public enum VisionOcclusionMode

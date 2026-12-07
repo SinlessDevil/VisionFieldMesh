@@ -60,7 +60,7 @@ Each vision prefab carries one shape and two components that read it:
 
 ```mermaid
 flowchart LR
-    subgraph Prefab["Vision prefab (Resources/VisionCone)"]
+    subgraph Prefab["Vision prefab (VisionField package)"]
         Field["VisionField<br/>the shape"]
         Mesh["VisionFieldMesh<br/>draws the field"]
         Detector["VisionFieldDetector<br/>finds targets"]
@@ -94,6 +94,10 @@ flowchart LR
 
 **Limits.** One cross-section is shared by all cones (at their average eye height), so cones on very different floors share it. The mask covers up to 256 m; more spread-out cones get a coarser mask. Up to 64 cones are occluded; more are drawn without occlusion and a warning is logged. Trigger colliders are ignored. The passes need shader model 4.5: DX11/12, Vulkan, Metal, GLES 3.1+.
 
+## 📦 Installation
+
+Download `vision-field-mesh-v1.1.0.unitypackage` from [Releases](https://github.com/SinlessDevil/VisionFieldMesh/releases) and import it (*Assets → Import Package → Custom Package*). It adds one folder, `Assets/VisionField`, with no dependencies besides Unity 6 and URP. `Assets/VisionField/README.md` is a quick start; `Assets/VisionField/AGENTS.md` is a guide an AI coding agent can read to integrate the system into your project.
+
 ## 🚀 Quick Start (demo)
 
 1. Open the project in **Unity 6000.5.3f1**.
@@ -103,17 +107,17 @@ flowchart LR
 
 ## 🧰 Using the System in Your Scene
 
-1. Create a GameObject (it looks along its forward axis) and add **`VisionFieldMesh`** — it adds `VisionField`, `MeshFilter` and `MeshRenderer`. Pick the shape in `VisionField` and assign `Assets/Resources/VisionCone/VisionCone_mat.mat`.
+1. Create a GameObject (it looks along its forward axis) and add **`VisionFieldMesh`** — it adds `VisionField`, `MeshFilter` and `MeshRenderer`. Pick the shape in `VisionField` and assign `VisionField/Materials/VisionCone_mat.mat`.
 2. Add **`VisionFieldDetector`** and set `Target Mask` and `Obstacle Mask`; set the same `Obstacle Mask` on the mesh.
 3. Enable **Is Show Debug** to see the gizmos when the object is selected.
 4. Subscribe to the detector events:
 
 ```csharp
-_detector.OnTargetDetected += enemy => Debug.Log($"Seen: {enemy.name}");
-_detector.OnTargetLost += enemy => Debug.Log($"Lost: {enemy.name}");
+_detector.OnTargetDetected += target => Debug.Log($"Seen: {target.name}");
+_detector.OnTargetLost += target => Debug.Log($"Lost: {target.name}");
 ```
 
-A target is a collider on the target layer with an `Enemy` component (`Code.Enemy`). Keep the owner's own colliders off the obstacle layers. Ready-made prefabs for all six shapes are in `Assets/Resources/VisionCone/`.
+A target is any object with a **`VisionTarget`** component whose collider (on it or a child) is on the target layer; derive from `VisionTarget` to attach your own data. Keep the owner's own colliders off the obstacle layers. Ready-made prefabs for all six shapes are in `Assets/VisionField/Resources/VisionField/`.
 
 ## 📐 Shape Parameters
 
@@ -164,21 +168,25 @@ sequenceDiagram
     LC->>LC: PlayerMover.MoveAlongPath(path)
 ```
 
-`VisionConeFactory` loads `Resources/VisionCone/<VisionType>`: the `VisionType` enum names must match the prefab names, and the enum order is the HUD dropdown order. `VisionAI` drives `WeaponAI`, a UniTask state sequence (idle → aim → shoot → idle) where each transition cancels the previous one.
+`VisionConeFactory` loads `Resources/VisionField/<VisionType>` from the package: the `VisionType` enum names must match the prefab names, and the enum order is the HUD dropdown order. `VisionAI` drives `WeaponAI`, a UniTask state sequence (idle → aim → shoot → idle) where each transition cancels the previous one.
 
 ```text
 Assets/
-├── Code/                   # runtime code (Game.asmdef), namespace "Code"
-│   ├── VisionCone/         # the vision system
-│   │   ├── VisionField.cs, VisionFieldMesh.cs, VisionFieldDetector.cs
+├── VisionField/            # THE PACKAGE (what the .unitypackage contains)
+│   ├── Runtime/            # SinlessDevil.Vision.asmdef
+│   │   ├── VisionField.cs, VisionFieldMesh.cs, VisionFieldDetector.cs, VisionTarget.cs
 │   │   ├── Shapes/         # VisionShape + 6 shapes, VisionShapeMath
-│   │   ├── Occlusion/      # VisionOcclusion: GPU slice mask + polar atlas
-│   │   ├── Factory/        # VisionConeFactory, VisionType
-│   │   └── VisionAI.cs     # detector → weapon bridge
+│   │   └── Occlusion/      # VisionOcclusion: GPU slice mask + polar atlas
+│   ├── Editor/             # shape dropdown, Rebuild button
+│   ├── Resources/VisionField/  # 6 prefabs + Shaders/
+│   ├── Materials/          # VisionCone_mat
+│   └── README.md, AGENTS.md, CHANGELOG.md
+├── Code/                   # the demo game (Game.asmdef), namespace "Code"
+│   ├── VisionCone/         # VisionConeFactory, VisionType, VisionAI (detector → weapon)
 │   ├── Infrastructure/     # Zenject installers, factories, services
 │   ├── Levels/, Players/, Enemies/, Weapon/, Cameras/, UI/
-│   └── Editors/            # editor tools (GameEditor.asmdef)
-├── Resources/              # prefabs, VisionCone_mat and Shaders/, URP asset
+│   └── Editors/            # demo editor tools (GameEditor.asmdef)
+├── Resources/              # demo prefabs, URP asset
 ├── ResourcesStatic/        # third-party art and VFX
 ├── Scenes/                 # Boot.unity, Game.unity
 └── Tests/                  # EditMode + PlayMode
@@ -187,7 +195,7 @@ Assets/
 ### Adding a new vision shape
 
 1. Create `MyShape : VisionShape` (`[Serializable]`) with its parameters, `ReachRadius`, `Contains(point)`, `GetOutlinePoint(t)` and `GetParameterHash()`. The formula and the outline must describe the same area.
-2. In the Editor, create a prefab with `VisionField` (your shape), `VisionFieldMesh` and `VisionFieldDetector` in `Assets/Resources/VisionCone/`.
+2. In the Editor, create a prefab with `VisionField` (your shape), `VisionFieldMesh` and `VisionFieldDetector` in `Assets/VisionField/Resources/VisionField/`.
 3. Add a value to the end of `VisionType` whose name equals the prefab name; it appears in the HUD dropdown.
 4. Add the shape to `VisionShapeTests`, `VisionPrefabTests` and `VisionMeshGeometryTests`, then run the tests.
 

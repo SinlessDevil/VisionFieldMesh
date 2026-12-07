@@ -1,10 +1,10 @@
 using System;
 using System.Linq;
-using Code.VisionCone.Shapes;
+using SinlessDevil.Vision.Shapes;
 using UnityEditor;
 using UnityEngine;
 
-namespace Code.Editors.VisionCone
+namespace SinlessDevil.Vision.EditorTools
 {
     /// <summary>
     /// Draws a <c>[SerializeReference]</c> <see cref="VisionShape"/> as a shape-type dropdown followed by the

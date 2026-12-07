@@ -2,12 +2,12 @@ using System;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
-namespace Code.VisionCone
+namespace SinlessDevil.Vision
 {
     /// <summary>
     /// Detects enemies inside a <see cref="VisionField"/> analytically: one overlap query over the shape's reach,
     /// the shape's formula for each candidate, and line-of-sight rays (centre and both sides) only for candidates
-    /// inside it. Raises <see cref="OnTargetDetected"/> / <see cref="OnTargetLost"/> when the nearest visible enemy changes.
+    /// inside it. Raises <see cref="OnTargetDetected"/> / <see cref="OnTargetLost"/> when the nearest visible <see cref="VisionTarget"/> changes.
     /// </summary>
     [RequireComponent(typeof(VisionField))]
     public class VisionFieldDetector : MonoBehaviour
@@ -33,13 +33,13 @@ namespace Code.VisionCone
         private readonly Collider[] _candidates = new Collider[MaxCandidates];
 
         private VisionField _field;
-        private Enemy _lastTarget;
+        private VisionTarget _lastTarget;
         private float _nextCheckTimer;
 
-        public Action<Enemy> OnTargetDetected;
-        public Action<Enemy> OnTargetLost;
+        public Action<VisionTarget> OnTargetDetected;
+        public Action<VisionTarget> OnTargetLost;
 
-        public Enemy CurrentTarget => _lastTarget;
+        public VisionTarget CurrentTarget => _lastTarget;
 
         private VisionField Field => _field ??= GetComponent<VisionField>();
 
@@ -60,7 +60,7 @@ namespace Code.VisionCone
                 _nextCheckTimer += _detectionInterval;
             }
 
-            Enemy target = FindVisibleTarget();
+            VisionTarget target = FindVisibleTarget();
             if (target == _lastTarget)
                 return;
 
@@ -73,41 +73,42 @@ namespace Code.VisionCone
             _lastTarget = target;
         }
 
-        private Enemy FindVisibleTarget()
+        private VisionTarget FindVisibleTarget()
         {
             Vector3 origin = Field.FanCenterWorld;
             int count = Physics.OverlapSphereNonAlloc(transform.position, Field.WorldReach, _candidates, _targetMask);
 
-            Enemy closestEnemy = null;
+            VisionTarget closestTarget = null;
             float closestDistance = float.MaxValue;
 
             for (int i = 0; i < count; i++)
             {
                 Collider candidate = _candidates[i];
-                if (!candidate.TryGetComponent(out Enemy enemy) || !IsInHeightWindow(enemy))
+                VisionTarget target = candidate.GetComponentInParent<VisionTarget>();
+                if (target == null || !IsInHeightWindow(target))
                     continue;
 
                 float distance = FlatDistance(origin, candidate.bounds.center);
-                if (distance >= closestDistance || !IsVisible(origin, candidate, enemy))
+                if (distance >= closestDistance || !IsVisible(origin, candidate, target))
                     continue;
 
-                closestEnemy = enemy;
+                closestTarget = target;
                 closestDistance = distance;
             }
 
-            return closestEnemy;
+            return closestTarget;
         }
 
-        private bool IsInHeightWindow(Enemy enemy)
+        private bool IsInHeightWindow(VisionTarget target)
         {
             if (!_useHeightWindow)
                 return true;
 
-            float height = enemy.transform.position.y - transform.position.y;
+            float height = target.transform.position.y - transform.position.y;
             return height <= _heightAbove && height >= -_heightBelow;
         }
 
-        private bool IsVisible(Vector3 origin, Collider candidate, Enemy enemy)
+        private bool IsVisible(Vector3 origin, Collider candidate, VisionTarget target)
         {
             Bounds bounds = candidate.bounds;
             Vector3 center = new(bounds.center.x, origin.y, bounds.center.z);
@@ -116,12 +117,12 @@ namespace Code.VisionCone
                 ? Vector3.Cross(Vector3.up, toCenter.normalized) * (Mathf.Min(bounds.extents.x, bounds.extents.z) * SideSampleFactor)
                 : Vector3.zero;
 
-            return IsSampleVisible(origin, center, enemy) ||
-                   IsSampleVisible(origin, center + side, enemy) ||
-                   IsSampleVisible(origin, center - side, enemy);
+            return IsSampleVisible(origin, center, target) ||
+                   IsSampleVisible(origin, center + side, target) ||
+                   IsSampleVisible(origin, center - side, target);
         }
 
-        private bool IsSampleVisible(Vector3 origin, Vector3 sample, Enemy enemy)
+        private bool IsSampleVisible(Vector3 origin, Vector3 sample, VisionTarget target)
         {
             if (!Field.Shape.Contains(Field.ToLocal(sample)))
                 return false;
@@ -132,8 +133,8 @@ namespace Code.VisionCone
                 return true;
 
             return !Physics.Raycast(origin, toSample / distance, out RaycastHit hit, distance, _obstacleMask) ||
-                   hit.transform == enemy.transform ||
-                   hit.transform.IsChildOf(enemy.transform);
+                   hit.transform == target.transform ||
+                   hit.transform.IsChildOf(target.transform);
         }
 
         private static float FlatDistance(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
